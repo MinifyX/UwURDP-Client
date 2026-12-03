@@ -89,13 +89,16 @@ pub(crate) struct Plan {
 }
 
 /// Whether to answer this request with a UDP attempt at all: only with
-/// Soft-Sync, the way Windows moves channels onto UDP.
-pub(crate) fn wanted(request: &MultitransportRequestPdu, soft_sync: bool) -> bool {
+/// Soft-Sync, the way Windows moves channels onto UDP. Through a gateway only
+/// lossy: channels moved onto reliable UDP can't go back to TCP, so a lost
+/// relay would end the session.
+pub(crate) fn wanted(request: &MultitransportRequestPdu, soft_sync: bool, route: &Route) -> bool {
     soft_sync
-        && matches!(
-            request.requested_protocol,
-            RequestedProtocol::UdpFecR | RequestedProtocol::UdpFecL
-        )
+        && match request.requested_protocol {
+            RequestedProtocol::UdpFecL => true,
+            RequestedProtocol::UdpFecR => matches!(route, Route::Direct(_)),
+            _ => false,
+        }
 }
 
 /// Opens the UDP transport the server asked for, within [`UDP_CONNECT_TIMEOUT`].
@@ -237,11 +240,32 @@ mod tests {
     }
 
     #[test]
-    fn udp_is_tried_only_with_soft_sync() {
-        assert!(wanted(&request(RequestedProtocol::UdpFecR), true));
-        assert!(wanted(&request(RequestedProtocol::UdpFecL), true));
-        assert!(!wanted(&request(RequestedProtocol::UdpFecR), false));
-        assert!(!wanted(&request(RequestedProtocol::UdpFecL), false));
+    fn udp_is_tried_only_with_soft_sync_and_reliable_never_through_a_gateway() {
+        let direct = Route::Direct(SocketAddr::from((Ipv4Addr::LOCALHOST, 3389)));
+        let gateway = Route::Gateway(GatewayUdp {
+            addr: SocketAddr::from((Ipv4Addr::LOCALHOST, 3391)),
+            cookie: vec![],
+            cert_der: vec![],
+            target_port: 3389,
+        });
+        assert!(wanted(&request(RequestedProtocol::UdpFecR), true, &direct));
+        assert!(wanted(&request(RequestedProtocol::UdpFecL), true, &direct));
+        assert!(!wanted(
+            &request(RequestedProtocol::UdpFecR),
+            false,
+            &direct
+        ));
+        assert!(!wanted(
+            &request(RequestedProtocol::UdpFecL),
+            false,
+            &direct
+        ));
+        assert!(!wanted(
+            &request(RequestedProtocol::UdpFecR),
+            true,
+            &gateway
+        ));
+        assert!(wanted(&request(RequestedProtocol::UdpFecL), true, &gateway));
     }
 
     #[test]

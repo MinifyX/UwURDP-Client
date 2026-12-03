@@ -254,3 +254,10 @@ Not checked: OpenSSL's handling of forged records inside an established
 DTLS epoch, and IronRDP's reliable-UDP internals beyond what the November
 review covered. Nothing here has run against a real Windows host or RD
 Gateway.
+
+### Addendum: no reliable UDP through the gateway
+
+Channels moved onto reliable UDP can't go back to TCP, so a lost gateway relay
+would end the session. `udp::wanted` therefore offers only lossy UDP (UDP-L)
+through an RD Gateway; reliable UDP only straight to the host. The UDP
+attempts get their time on top of the handshake timeout (`connect.rs`).

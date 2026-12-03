@@ -1,0 +1,4 @@
+{
+  "de": "- UDP läuft jetzt auch verlustbehaftet (für Ton und Bild, bei denen ein verlorenes Paket nicht nachgeschickt werden muss), direkt und über ein RD-Gateway. Klappt UDP nicht, bleibt die Sitzung einfach bei TCP",
+  "en": "- UDP now also runs lossy (for sound and picture, where a lost packet need not be sent again), directly and through an RD Gateway. If UDP does not work, the session simply stays on TCP"
+}

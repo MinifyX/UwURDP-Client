@@ -404,7 +404,7 @@ async fn handshake(
                 _ => &mut reliable,
             };
             let outcome = match &udp_plan {
-                Some(plan) if slot.is_none() && udp::wanted(&request, soft_sync) => {
+                Some(plan) if slot.is_none() && udp::wanted(&request, soft_sync, &plan.route) => {
                     match udp::open(&request, plan).await {
                         Ok(link) => {
                             *slot = Some(link);

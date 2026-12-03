@@ -28,7 +28,7 @@ always gets the newest stable one.
 | Ubuntu / Debian            | `UwURDP-linux-x64.deb` · ARM: `UwURDP-linux-arm64.deb`              |
 | Fedora / openSUSE          | `UwURDP-linux-x64.rpm` · ARM: `UwURDP-linux-arm64.rpm`              |
 | Linux, portable            | `UwURDP-linux-x64-portable.tar.gz` · ARM: `…-arm64-portable.tar.gz` |
-| Arch Linux                 | planned: an AUR package `uwurdp-bin`; until then the portable one   |
+| Arch, CachyOS, Manjaro     | UwURDP's own pacman repository — see [Linux](#linux)                |
 
 The `UwURDP-update-…` files next to them are for the in-app updater; you
 don't need them.
@@ -91,8 +91,22 @@ administrator password. Uninstall with `sudo apt remove uwurdp` or
 update itself — fetch the newest one to update. Sound needs the system's ALSA
 library (`libasound2`, on Arch `alsa-lib`), which nearly every desktop has.
 
-**Arch Linux:** an AUR package `uwurdp-bin` is planned. Until it exists, the
-portable folder works.
+**Arch and everything built on it** (CachyOS, EndeavourOS, Manjaro): UwURDP
+comes from its own pacman repository, because the AUR takes no new accounts at
+the moment. Every release builds it, signs it and puts it on the `pacman`
+branch of this repository. Once, to trust its key and add it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MinifyX/UwURDP-Client/main/packaging/pacman/uwurdp.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key B970F19386679C1DB79D99713C3F44B16A398B9A
+printf '\n[uwurdp]\nServer = https://raw.githubusercontent.com/MinifyX/UwURDP-Client/pacman/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu uwurdp-bin
+```
+
+The fingerprint is `B970 F193 8667 9C1D B79D  9971 3C3F 44B1 6A39 8B9A`; check
+it against the one here rather than against the key you just downloaded. From
+then on `sudo pacman -Syu` updates UwURDP with everything else. Uninstall with
+`sudo pacman -R uwurdp-bin`.
 
 **Remembering the vault on Linux** uses the Secret Service (GNOME Keyring,
 KWallet). Without one — a bare window manager — UwURDP keeps its key in a file
@@ -212,7 +226,7 @@ holt also immer die neueste stabile.
 | Ubuntu / Debian            | `UwURDP-linux-x64.deb` · ARM: `UwURDP-linux-arm64.deb`              |
 | Fedora / openSUSE          | `UwURDP-linux-x64.rpm` · ARM: `UwURDP-linux-arm64.rpm`              |
 | Linux, portabel            | `UwURDP-linux-x64-portable.tar.gz` · ARM: `…-arm64-portable.tar.gz` |
-| Arch Linux                 | geplant: ein AUR-Paket `uwurdp-bin`; bis dahin die portable Version |
+| Arch, CachyOS, Manjaro     | UwURDPs eigenes pacman-Repo — siehe [Linux](#linux-1)               |
 
 Die `UwURDP-update-…`-Dateien daneben sind für den Updater in der App; du
 brauchst sie nicht.
@@ -280,8 +294,23 @@ und aktualisiert sich nicht — zum Aktualisieren die neueste holen. Für den To
 braucht es die ALSA-Bibliothek des Systems (`libasound2`, unter Arch
 `alsa-lib`), die fast jeder Desktop hat.
 
-**Arch Linux:** Ein AUR-Paket `uwurdp-bin` ist geplant. Bis es das gibt, geht
-die portable Version.
+**Arch und alles, was darauf aufbaut** (CachyOS, EndeavourOS, Manjaro): UwURDP
+kommt aus einem eigenen pacman-Repository, weil das AUR gerade keine neuen
+Konten annimmt. Jedes Release baut es, signiert es und legt es auf den Branch
+`pacman` dieses Repositorys. Einmal den Schlüssel vertrauen und das Repo
+eintragen:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MinifyX/UwURDP-Client/main/packaging/pacman/uwurdp.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key B970F19386679C1DB79D99713C3F44B16A398B9A
+printf '\n[uwurdp]\nServer = https://raw.githubusercontent.com/MinifyX/UwURDP-Client/pacman/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu uwurdp-bin
+```
+
+Der Fingerabdruck ist `B970 F193 8667 9C1D B79D  9971 3C3F 44B1 6A39 8B9A`;
+vergleich ihn mit dem hier, nicht mit dem Schlüssel, den du gerade geladen hast.
+Ab dann aktualisiert `sudo pacman -Syu` UwURDP mit allem anderen. Deinstallieren
+mit `sudo pacman -R uwurdp-bin`.
 
 **Tresor merken unter Linux** nutzt den Secret Service (GNOME Keyring, KWallet).
 Ohne einen — etwa unter einem reinen Fenstermanager — legt UwURDP seinen

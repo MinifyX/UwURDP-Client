@@ -28,12 +28,19 @@ pub(crate) const HEADER_LEN: usize = 8;
 /// NAP on the gateway it has no effect.
 const HTTP_CAPABILITY_TYPE_QUAR_SOH: u32 = 0x1;
 const HTTP_CAPABILITY_IDLE_TIMEOUT: u32 = 0x2;
+/// The gateway's DTLS side channel (RDGUDP) for the session's UDP.
+const HTTP_CAPABILITY_UDP_TRANSPORT: u32 = 0x20;
 
 const HTTP_TUNNEL_RESPONSE_FIELD_TUNNEL_ID: u16 = 0x1;
 const HTTP_TUNNEL_RESPONSE_FIELD_CAPS: u16 = 0x2;
 const HTTP_TUNNEL_AUTH_RESPONSE_FIELD_IDLE_TIMEOUT: u16 = 0x2;
 const HTTP_TUNNEL_AUTH_RESPONSE_FIELD_REDIR_FLAGS: u16 = 0x1;
 const HTTP_CHANNEL_RESPONSE_FIELD_CHANNELID: u16 = 0x1;
+const HTTP_CHANNEL_RESPONSE_FIELD_AUTHNCOOKIE: u16 = 0x2;
+const HTTP_CHANNEL_RESPONSE_FIELD_UDPPORT: u16 = 0x4;
+/// Largest UDP auth cookie we keep (the spec's example has 1433 bytes); the
+/// connect packet is split into 1000-byte fragments, so this bounds them too.
+pub(crate) const MAX_AUTHN_COOKIE: usize = 8 * 1024;
 
 /// `protocol` of the channel create packet: RDP.
 const CHANNEL_PROTOCOL_RDP: u16 = 3;
@@ -66,12 +73,15 @@ pub(crate) fn handshake_request() -> Vec<u8> {
     out
 }
 
-pub(crate) fn tunnel_create() -> Vec<u8> {
+/// `udp`: also offer the UDP side channel (only when the session wants UDP).
+pub(crate) fn tunnel_create(udp: bool) -> Vec<u8> {
+    let mut caps = HTTP_CAPABILITY_TYPE_QUAR_SOH | HTTP_CAPABILITY_IDLE_TIMEOUT;
+    if udp {
+        caps |= HTTP_CAPABILITY_UDP_TRANSPORT;
+    }
     let mut out = Vec::with_capacity(HEADER_LEN + 8);
     header(&mut out, PKT_TUNNEL_CREATE, 8);
-    out.extend_from_slice(
-        &(HTTP_CAPABILITY_TYPE_QUAR_SOH | HTTP_CAPABILITY_IDLE_TIMEOUT).to_le_bytes(),
-    );
+    out.extend_from_slice(&caps.to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes()); // fieldsPresent: no PAA cookie
     out.extend_from_slice(&0u16.to_le_bytes()); // reserved
     out
@@ -282,6 +292,10 @@ pub(crate) fn parse_tunnel_auth_response(body: &[u8]) -> Result<TunnelAuthRespon
 pub(crate) struct ChannelResponse {
     pub error_code: u32,
     pub channel_id: Option<u32>,
+    /// Port of the gateway's UDP listener, when it offers UDP.
+    pub udp_port: Option<u16>,
+    /// The cookie that authenticates our UDP connect to the gateway.
+    pub authn_cookie: Option<Vec<u8>>,
 }
 
 pub(crate) fn parse_channel_response(body: &[u8]) -> Result<ChannelResponse, String> {
@@ -289,15 +303,42 @@ pub(crate) fn parse_channel_response(body: &[u8]) -> Result<ChannelResponse, Str
     let error_code = b.u32()?;
     let fields = b.u16()?;
     let _reserved = b.u16()?;
-    let channel_id = if error_code == 0 && fields & HTTP_CHANNEL_RESPONSE_FIELD_CHANNELID != 0 {
-        Some(b.u32()?)
-    } else {
-        None
-    };
-    Ok(ChannelResponse {
+    let mut response = ChannelResponse {
         error_code,
-        channel_id,
-    })
+        channel_id: None,
+        udp_port: None,
+        authn_cookie: None,
+    };
+    if error_code != 0 {
+        return Ok(response);
+    }
+    // In this order (2.2.10.5), whatever the bit order.
+    if fields & HTTP_CHANNEL_RESPONSE_FIELD_CHANNELID != 0 {
+        response.channel_id = Some(b.u32()?);
+    }
+    // The UDP fields are optional extras: a bad one costs UDP, never the tunnel.
+    let mut udp = || -> Result<(Option<u16>, Option<Vec<u8>>), String> {
+        let port = if fields & HTTP_CHANNEL_RESPONSE_FIELD_UDPPORT != 0 {
+            Some(b.u16()?)
+        } else {
+            None
+        };
+        let cookie = if fields & HTTP_CHANNEL_RESPONSE_FIELD_AUTHNCOOKIE != 0 {
+            let len = usize::from(b.u16()?);
+            if len > MAX_AUTHN_COOKIE {
+                return Err(format!("gateway UDP cookie of {len} bytes is too large"));
+            }
+            Some(b.take(len)?.to_vec())
+        } else {
+            None
+        };
+        Ok((port, cookie))
+    };
+    match udp() {
+        Ok((port, cookie)) => (response.udp_port, response.authn_cookie) = (port, cookie),
+        Err(e) => tracing::debug!(error = %e, "ignoring the gateway's UDP fields"),
+    }
+    Ok(response)
 }
 
 /// The payload of a DATA packet.
@@ -368,9 +409,40 @@ mod tests {
 
     #[test]
     fn tunnel_create_offers_soh_and_idle_timeout() {
-        let p = packet(&tunnel_create());
+        let p = packet(&tunnel_create(false));
         assert_eq!(p.packet_type, PKT_TUNNEL_CREATE);
         assert_eq!(p.body, [3, 0, 0, 0, 0, 0, 0, 0]);
+        // With UDP wanted, also the UDP side channel.
+        assert_eq!(
+            packet(&tunnel_create(true)).body,
+            [0x23, 0, 0, 0, 0, 0, 0, 0]
+        );
+    }
+
+    #[test]
+    fn channel_response_carries_the_udp_port_and_cookie() {
+        // channel id 9, port 3391, cookie [1, 2, 3]; all three fields.
+        let body = [
+            0, 0, 0, 0, 7, 0, 0, 0, 9, 0, 0, 0, 0x3F, 0x0D, 3, 0, 1, 2, 3,
+        ];
+        assert_eq!(
+            parse_channel_response(&body).unwrap(),
+            ChannelResponse {
+                error_code: 0,
+                channel_id: Some(9),
+                udp_port: Some(3391),
+                authn_cookie: Some(vec![1, 2, 3]),
+            }
+        );
+        // A cookie longer than the packet, or over the cap, costs only UDP.
+        for body in [
+            &[0, 0, 0, 0, 2, 0, 0, 0, 9, 0, 1][..],
+            &[0, 0, 0, 0, 2, 0, 0, 0, 0xFF, 0xFF],
+        ] {
+            let response = parse_channel_response(body).unwrap();
+            assert_eq!(response.error_code, 0);
+            assert_eq!(response.authn_cookie, None);
+        }
     }
 
     #[test]
@@ -448,7 +520,9 @@ mod tests {
             parse_channel_response(&body).unwrap(),
             ChannelResponse {
                 error_code: 0,
-                channel_id: Some(9)
+                channel_id: Some(9),
+                udp_port: None,
+                authn_cookie: None,
             }
         );
 

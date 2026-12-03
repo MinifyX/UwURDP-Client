@@ -164,3 +164,100 @@ session is open. Worth one line in the docs; no change.
   no network, no build script beyond protocol code, used only for local
   clipboard reads and writes.
 - **CSS.** Grid columns only.
+
+---
+
+## Lossy UDP and UDP through the RD Gateway
+
+Dated 2026-12-03, against `git diff v0.2.0-beta.6 -- crates ':!*.lock'` on
+branch `feat/udp-dtls`. New are `dtls.rs` (DTLS client on OpenSSL, built
+from source via `openssl/vendored`), `lossy.rs` (RDP-UDP-L v1 with SYNLOSSY,
+DTLS and MS-RDPEMT on `ironrdp-rdpemt` 0.1), `gateway/udp.rs` (MS-TSGU
+3.2.5.3 UDP side channel: DTLS to the gateway's `udpPort`, the auth cookie in
+a CONNECT packet, a loopback relay for the transport) and the routing in
+`udp.rs`, `connect.rs` and `session.rs`. The client now also offers
+`TRANSPORT_TYPE_UDP_FECL`.
+
+The trust boundary is unchanged: the UDP side must present what TCP already
+trusted. Direct lossy compares `certificate_fingerprint` of the DTLS peer
+with the TCP fingerprint; the gateway's DTLS peer DER must equal the TCP
+gateway leaf DER; through the gateway, the host's TLS (reliable) or DTLS
+(lossy) is pinned like a direct connection. A mismatch fails the attempt,
+the server is told `E_ABORT`, and the session stays on TCP.
+
+One medium finding, six low or info. All but one were fixed before commit.
+
+### Fixed before the commit
+
+- **Losing lossy UDP ended the session** (medium). Location: `session.rs`,
+  `drive()`, the lossy `select!` arm and `Senders::send`. Cause: a closed
+  lossy transport (65 s of silence, a DTLS error, a gateway relay gone) or a
+  failed lossy send returned `CloseReason::Error`, so anyone able to drop UDP
+  could end a session whose TCP was healthy. Fix: the lossy transport is
+  dropped with a warning and its channels fall silent; a lossy send that
+  fails drops the message. Reliable UDP still ends the session once channels
+  live on it, as before (there is no way back to TCP for them).
+- **DTLS cipher list allowed static RSA, PSK and SRP** (low). Location:
+  `dtls.rs`, `Dtls::client`. Cause: `HIGH:!aNULL:!eNULL:!MD5:!3DES` at
+  security level 0 (needed for DTLS 1.0 on older Windows). Fix: `:!kRSA:!PSK:!SRP`
+  added; forward-secret suites only. The pin limits what a weak suite could
+  give away anyway.
+- **Gateway relay did not notice a silent gateway** (low). Location:
+  `gateway/udp.rs`, `relay()`. Cause: both directions re-armed one idle
+  timeout per loop pass, so our own keepalives kept a dead relay up. Fix: a
+  single deadline that only gateway datagrams move.
+- **One oversized local datagram ended the relay** (info). Location: same.
+  Cause: a DTLS write error was returned. Fix: logged and dropped.
+- **Datagrams queued before `connect`** (low). Location: `gateway/udp.rs`
+  `open()` and `udp.rs` `open()` (gateway route). Cause: a UDP socket bound
+  before `connect` keeps datagrams from any local sender queued. Fix:
+  `gateway_udp::drain` empties the socket right after `connect`. Both sockets
+  only listen on loopback; DTLS and the ISN check would reject such input
+  anyway.
+- **rustls provider not installed on the gateway reliable path** (low).
+  Location: `udp.rs`. Cause: only the direct path installed the ring
+  provider; with several providers linked, rustls can panic building its
+  config. Fix: installed once at the top of `udp::open`.
+
+### Left as it is
+
+- **Unauthenticated RDP-UDP headers count as life** (low). Location:
+  `lossy.rs`, `run()`. Cause: RDP-UDP-L headers are outside DTLS, so a
+  spoofed but well-formed datagram from the peer's address resets the idle
+  timer and can move our ACK bookkeeping. Effect: a dead link may be noticed
+  late; data stays authenticated by DTLS. Marked `shortcut:` in the code;
+  tie liveness to a valid DTLS record if this matters.
+
+### Checked and fine
+
+- No panics on peer input: `gateway/udp.rs::parse` only uses `get()`, the
+  CONNECT_PKT_RESP offsets follow MS-TSGU 2.2.11.4; the MTU is clamped to
+  1132..=1232 before `mtu - 64`; the cookie is capped at 8 KiB in `tsgu.rs`;
+  `ironrdp-rdpeudp` decoders check sizes and refuse FEC; `ironrdp-rdpemt` has
+  no reachable unwraps.
+- Bounded memory: DTLS inbox 64 datagrams, outbox drained on every flush,
+  inbound queue 256 (`try_send`), ACK history 256, ACK vector at most 32
+  runs, sequence jumps capped at 1024.
+- Bounded time: SYN loop, DTLS handshake, RDPEMT tunnel setup, gateway
+  CONNECT retries and the gateway reliable connect all stop at one 5 s
+  deadline; the connection sequence then goes on over TCP.
+- The ISN is random (`openssl::rand`), so a SYN+ACK cannot be forged blind.
+- The auth cookie is never logged; `GatewayUdp` has no `Debug`.
+- `LossyTransport` and `Relay` abort their tasks on drop; the session holds
+  the relays for exactly its lifetime.
+- DVC replies go back on the tunnel they came from; resize follows
+  `dvc_tunnel_for_channel`.
+- `SSLKEYLOGFILE`: the vendored OpenSSL is built without keylog support. The
+  reliable UDP leg's `ironrdp-tls` note from November still applies.
+
+Not checked: OpenSSL's handling of forged records inside an established
+DTLS epoch, and IronRDP's reliable-UDP internals beyond what the November
+review covered. Nothing here has run against a real Windows host or RD
+Gateway.
+
+### Addendum: no reliable UDP through the gateway
+
+Channels moved onto reliable UDP can't go back to TCP, so a lost gateway relay
+would end the session. `udp::wanted` therefore offers only lossy UDP (UDP-L)
+through an RD Gateway; reliable UDP only straight to the host. The UDP
+attempts get their time on top of the handshake timeout (`connect.rs`).

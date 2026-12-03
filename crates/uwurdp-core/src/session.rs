@@ -22,8 +22,9 @@
 //!
 //! ## UDP
 //!
-//! With a UDP transport from the connection sequence (see `udp`), the
-//! server moves dynamic channels onto it with a Soft-Sync exchange on TCP.
+//! With UDP transports from the connection sequence (see `udp`; reliable
+//! and/or lossy, direct or through the gateway), the server moves dynamic
+//! channels onto them with a Soft-Sync exchange on TCP.
 //! From then on their PDUs arrive on UDP and every answer to them goes back
 //! there; DVC messages we start ourselves (resize) are sent on whichever
 //! transport their channel uses.
@@ -34,14 +35,16 @@ use crate::dirty::{DirtyRegion, Rect};
 use crate::frame::{self, CloseReason};
 use crate::gfx;
 use crate::input::{InputEvent, InputState};
+use crate::lossy::{LossySender, LossyTransport};
 use crate::sink::{FrameSink, SinkError};
+use crate::udp;
 use ironrdp_cliprdr::backend::ClipboardMessage;
 use ironrdp_cliprdr::CliprdrClient;
 use ironrdp_connector::connection_activation::ConnectionActivationState;
 use ironrdp_core::WriteBuf;
 use ironrdp_displaycontrol::pdu::MonitorLayoutEntry;
 use ironrdp_dvc::pdu::SoftSyncTunnelType;
-use ironrdp_dvc::DvcMessageBatch;
+use ironrdp_dvc::{DrdynvcClient, DvcMessageBatch};
 use ironrdp_graphics::image_processing::PixelFormat;
 use ironrdp_pdu::geometry::InclusiveRectangle;
 use ironrdp_pdu::rdp::multitransport::MultitransportResponsePdu;
@@ -258,7 +261,8 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
             Established {
                 result,
                 framed,
-                udp: mut udp_transport,
+                udp,
+                lossy,
             },
         mut commands,
         clipboard,
@@ -282,13 +286,36 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
 
     // The Initiate Multitransport Response went out during the connection
     // sequence; from here the server may move channels onto UDP.
-    let udp_sender = udp_transport.as_ref().map(UdpTransport::sender);
+    // Gateway relays carry their transport; they live as long as the session.
+    let mut _relays = Vec::new();
+    let mut udp_transport = None;
+    let mut lossy_transport = None;
+    for link in [udp, lossy].into_iter().flatten() {
+        _relays.extend(link.relay);
+        match link.transport {
+            udp::Opened::Reliable(t) => udp_transport = Some(t),
+            udp::Opened::Lossy(t) => lossy_transport = Some(t),
+        }
+    }
     if udp_transport.is_some() {
         if let Err(e) = active_stage.enable_reliable_udp_dvc_tunnel() {
             warn!(error = %e.report(), "UDP could not be offered to the channels");
             udp_transport = None;
         }
     }
+    if lossy_transport.is_some() {
+        match active_stage.get_svc_processor_mut::<DrdynvcClient>() {
+            Some(drdynvc) => drdynvc.enable_soft_sync_tunnel(SoftSyncTunnelType::LOSSY_UDP),
+            None => {
+                warn!("lossy UDP could not be offered to the channels");
+                lossy_transport = None;
+            }
+        }
+    }
+    let senders = Senders {
+        reliable: udp_transport.as_ref().map(UdpTransport::sender),
+        lossy: lossy_transport.as_ref().map(LossyTransport::sender),
+    };
 
     let mut udp_reported = false;
     let mut screen = Screen::new(size.width, size.height);
@@ -315,6 +342,7 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
         let can_flush = screen.can_flush();
         let flush_at = screen.last_flush + FLUSH_INTERVAL;
         let far = Instant::now() + Duration::from_secs(3600);
+        let lossy_in_use = lossy_transport.is_some() && lossy_switched(&mut active_stage);
 
         let outputs = tokio::select! {
             frame = reader.read_pdu() => match frame {
@@ -338,18 +366,9 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
             // until the request is processed, or they would be refused.
             data = recv_udp(&mut udp_transport),
                 if udp_transport.is_some() && active_stage.reliable_udp_dvc_tunnel_in_use() => match data {
-                Some(data) => match active_stage.process_dvc_tunnel(
-                    &mut screen.image,
-                    SoftSyncTunnelType::RELIABLE_UDP,
-                    &data,
-                ) {
-                    Ok((batch, outputs)) => {
-                        if let Err(message) = send_on_udp(udp_sender.as_ref(), batch).await {
-                            return Ending::new(CloseReason::Error, message);
-                        }
-                        Ok(outputs)
-                    }
-                    Err(e) => Err(e),
+                Some(data) => match from_tunnel(&mut active_stage, &mut screen.image, SoftSyncTunnelType::RELIABLE_UDP, &data, &senders).await {
+                    Ok(outputs) => outputs,
+                    Err(message) => return Ending::new(CloseReason::Error, message),
                 },
                 None => {
                     udp_transport = None;
@@ -360,6 +379,22 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
                     }
                     debug!("UDP closed before any channel moved onto it");
                     let _ = active_stage.disable_reliable_udp_dvc_tunnel();
+                    Ok(Vec::new())
+                }
+            },
+            // Lossy UDP, read only once Soft-Sync moved a channel onto it
+            // (the same reasoning as above). Its transport ends only on
+            // silence or a broken DTLS session.
+            data = recv_lossy(&mut lossy_transport), if lossy_in_use => match data {
+                Some(data) => match from_tunnel(&mut active_stage, &mut screen.image, SoftSyncTunnelType::LOSSY_UDP, &data, &senders).await {
+                    Ok(outputs) => outputs,
+                    Err(message) => return Ending::new(CloseReason::Error, message),
+                },
+                // Unlike reliable UDP, losing it costs only what was lossy
+                // anyway: the channels on it fall silent, TCP carries on.
+                None => {
+                    warn!("the lossy UDP connection was lost; its channels fall silent");
+                    lossy_transport = None;
                     Ok(Vec::new())
                 }
             },
@@ -425,8 +460,8 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
                 match pending_resize.take() {
                     Some((w, h, scale)) => match resize(&mut active_stage, &screen, w, h, scale) {
                         Routed::Tcp(outputs) => Ok(outputs),
-                        Routed::Udp(batch) => {
-                            if let Err(message) = send_on_udp(udp_sender.as_ref(), batch).await {
+                        Routed::Udp(tunnel, batch) => {
+                            if let Err(message) = senders.send(tunnel, batch).await {
                                 return Ending::new(CloseReason::Error, message);
                             }
                             Ok(Vec::new())
@@ -584,7 +619,9 @@ async fn drive(parts: SessionParts, out: &Output<'_>) -> Ending {
         }
 
         // Soft-Sync moved channels onto UDP: tell the page, once.
-        if !udp_reported && active_stage.reliable_udp_dvc_tunnel_in_use() {
+        if !udp_reported
+            && (active_stage.reliable_udp_dvc_tunnel_in_use() || lossy_switched(&mut active_stage))
+        {
             udp_reported = true;
             info!("dynamic channels run over UDP");
             out.send(&frame::transport(true));
@@ -662,35 +699,78 @@ async fn recv_udp(udp: &mut Option<UdpTransport>) -> Option<Vec<u8>> {
     }
 }
 
-/// Sends a batch of DVC messages on the UDP tunnel, unframed as RDPEMT
-/// carries them.
-async fn send_on_udp(
-    sender: Option<&UdpTransportSender>,
-    batch: DvcMessageBatch,
-) -> Result<(), String> {
-    let messages = batch.into_messages();
-    if messages.is_empty() {
-        return Ok(());
+/// Waits for the next message on the lossy transport, like [`recv_udp`].
+async fn recv_lossy(lossy: &mut Option<LossyTransport>) -> Option<Vec<u8>> {
+    match lossy {
+        Some(transport) => transport.recv().await,
+        None => std::future::pending().await,
     }
-    let Some(sender) = sender else {
-        return Err("A channel on UDP has no UDP connection.".into());
-    };
-    for message in messages {
-        let bytes = message
-            .encode_unframed_pdu()
-            .map_err(|e| format!("A UDP message could not be encoded: {e}"))?;
-        sender
-            .send(bytes)
-            .await
-            .map_err(|e| format!("The UDP connection was lost: {e}"))?;
+}
+
+fn lossy_switched(active_stage: &mut ActiveStage) -> bool {
+    active_stage
+        .get_svc_processor::<DrdynvcClient>()
+        .is_some_and(|drdynvc| drdynvc.switched_to_tunnel(SoftSyncTunnelType::LOSSY_UDP))
+}
+
+/// Processes one message from a UDP tunnel and sends the replies back on it.
+/// `Err` ends the session.
+async fn from_tunnel(
+    active_stage: &mut ActiveStage,
+    image: &mut DecodedImage,
+    tunnel: SoftSyncTunnelType,
+    data: &[u8],
+    senders: &Senders,
+) -> Result<SessionResult<Vec<ActiveStageOutput>>, String> {
+    match active_stage.process_dvc_tunnel(image, tunnel, data) {
+        Ok((batch, outputs)) => {
+            senders.send(tunnel, batch).await?;
+            Ok(Ok(outputs))
+        }
+        Err(e) => Ok(Err(e)),
     }
-    Ok(())
+}
+
+/// The send halves of the UDP transports.
+struct Senders {
+    reliable: Option<UdpTransportSender>,
+    lossy: Option<LossySender>,
+}
+
+impl Senders {
+    /// Sends a batch of DVC messages on `tunnel`, unframed as RDPEMT
+    /// carries them.
+    async fn send(&self, tunnel: SoftSyncTunnelType, batch: DvcMessageBatch) -> Result<(), String> {
+        let messages = batch.into_messages();
+        if messages.is_empty() {
+            return Ok(());
+        }
+        let lossy = tunnel == SoftSyncTunnelType::LOSSY_UDP;
+        for message in messages {
+            let bytes = message
+                .encode_unframed_pdu()
+                .map_err(|e| format!("A UDP message could not be encoded: {e}"))?;
+            let sent = match (lossy, &self.reliable, &self.lossy) {
+                // Lossy by definition: a message that cannot go is dropped.
+                (true, _, Some(sender)) => {
+                    if let Err(e) = sender.send(bytes).await {
+                        debug!(error = %e, "dropping a lossy UDP message");
+                    }
+                    Ok(())
+                }
+                (false, Some(sender), _) => sender.send(bytes).await.map_err(|e| e.to_string()),
+                _ => return Err("A channel on UDP has no UDP connection.".into()),
+            };
+            sent.map_err(|e| format!("The UDP connection was lost: {e}"))?;
+        }
+        Ok(())
+    }
 }
 
 /// A DVC message the session starts itself, on its channel's transport.
 enum Routed {
     Tcp(Vec<ActiveStageOutput>),
-    Udp(DvcMessageBatch),
+    Udp(SoftSyncTunnelType, DvcMessageBatch),
 }
 
 fn resize(
@@ -718,11 +798,8 @@ fn resize(
         }
     };
     debug!(width, height, ?scale, "requested a resize");
-    if active_stage
-        .dvc_tunnel_for_channel(batch.channel_id())
-        .is_some()
-    {
-        return Routed::Udp(batch);
+    if let Some(tunnel) = active_stage.dvc_tunnel_for_channel(batch.channel_id()) {
+        return Routed::Udp(tunnel, batch);
     }
     match active_stage.encode_dvc_messages(batch.into_messages()) {
         Ok(frame) => Routed::Tcp(vec![ActiveStageOutput::ResponseFrame(frame)]),

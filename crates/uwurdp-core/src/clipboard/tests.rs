@@ -1062,6 +1062,25 @@ fn end_to_end_text_both_ways_without_echo() {
         matches!(out, Outgoing::Cliprdr(ClipboardMessage::SendFormatData(ref r)) if r.is_error()),
         "no echo, got {out:?}"
     );
+
+    // Then the user copies something else here: the server gets that, not
+    // what it copied itself.
+    let copies = wire.server_copies();
+    wire.fake.copy_text("new from here");
+    wire.worker.send(WorkerMsg::Check { deep: false });
+    wire.run_until("the new text announced", |w| {
+        w.server_copies() == copies + 1
+    });
+    let messages = wire
+        .server
+        .initiate_paste(ClipboardFormatId::CF_UNICODETEXT)
+        .expect("paste");
+    wire.send_to_client(messages.into());
+    wire.run_until("the new text served", |w| {
+        w.server_log.lock().data.len() == 2
+    });
+    let data = wire.server_log.lock().data[1].clone().expect("data");
+    assert_eq!(formats::decode_utf16_text(&data), "new from here");
 }
 
 #[test]

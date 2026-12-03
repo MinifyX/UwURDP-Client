@@ -720,13 +720,88 @@ fn a_request_the_server_never_answers_does_not_block_the_next() {
     assert_eq!(take(&log), vec![Sent::Paste(TEXT)]);
     backend.tick();
     assert_eq!(take(&log), vec![], "not yet");
-    if let Some((_, _, at)) = backend.in_flight.as_mut() {
+    overdue(&mut backend);
+    backend.tick();
+    assert_eq!(take(&log), vec![Sent::Paste(DIB)]);
+}
+
+fn overdue(backend: &mut ClipboardBackend) {
+    if let Some((_, _, at)) = backend.sent.back_mut() {
         *at = Instant::now()
             .checked_sub(REQUEST_TIMEOUT)
             .expect("an instant in the past");
     }
+}
+
+#[test]
+fn a_late_answer_still_pairs_with_its_own_request() {
+    // The channel pairs answers with requests in order and never forgets
+    // one; a slow text answer must not be taken for the HTML asked after it.
+    let (mut backend, rx, log) = backend();
+    backend.on_remote_copy(&[
+        ClipboardFormat::new(ClipboardFormatId::CF_UNICODETEXT),
+        named(0xC100, ClipboardFormatName::HTML),
+    ]);
+    assert!(matches!(rx.try_recv(), Ok(WorkerMsg::RemoteCopy)));
+    assert_eq!(take(&log), vec![Sent::Paste(TEXT)]);
+    overdue(&mut backend);
     backend.tick();
-    assert_eq!(take(&log), vec![Sent::Paste(DIB)]);
+    assert_eq!(take(&log), vec![Sent::Paste(0xC100)]);
+    backend.on_format_data_response(FormatDataResponse::new_data(formats::encode_utf16_text(
+        "hi",
+    )));
+    backend.on_format_data_response(FormatDataResponse::new_data(formats::wrap_cf_html(
+        "<u>hi</u>",
+    )));
+    match rx.try_recv() {
+        Ok(WorkerMsg::Store(content)) => {
+            assert_eq!(content.text.as_deref(), Some("hi"));
+            assert_eq!(content.html.as_deref(), Some("<u>hi</u>"));
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_slow_file_list_arrives_and_a_newer_copy_is_not_confused_by_it() {
+    let (mut backend, rx, log) = backend();
+    backend.on_remote_copy(&[named(0xC0FE, ClipboardFormatName::FILE_LIST)]);
+    assert_eq!(take(&log), vec![Sent::Paste(0xC0FE)]);
+    overdue(&mut backend);
+    backend.tick();
+    // Slow (a big folder), but still the answer to this copy.
+    backend.on_remote_file_list(&[descriptor("a", 1)], Some(2));
+    let got: Vec<_> = rx.try_iter().collect();
+    assert!(
+        got.iter()
+            .any(|m| matches!(m, WorkerMsg::RemoteFiles { .. })),
+        "{got:?}"
+    );
+
+    backend.on_remote_copy(&[named(0xC0FE, ClipboardFormatName::FILE_LIST)]);
+    take(&log);
+    overdue(&mut backend);
+    backend.on_remote_copy(&[ClipboardFormat::new(ClipboardFormatId::CF_UNICODETEXT)]);
+    assert_eq!(
+        take(&log),
+        vec![Sent::Paste(TEXT)],
+        "the slow one no longer blocks"
+    );
+    backend.on_remote_file_list(&[descriptor("old", 1)], Some(3));
+    backend.on_format_data_response(FormatDataResponse::new_data(formats::encode_utf16_text(
+        "new",
+    )));
+    let got: Vec<_> = rx.try_iter().collect();
+    assert!(
+        !got.iter()
+            .any(|m| matches!(m, WorkerMsg::RemoteFiles { .. })),
+        "{got:?}"
+    );
+    assert!(
+        got.iter()
+            .any(|m| matches!(m, WorkerMsg::Store(c) if c.text.as_deref() == Some("new"))),
+        "{got:?}"
+    );
 }
 
 // ── Both ends in-process ────────────────────────────────────────────────────
@@ -987,6 +1062,25 @@ fn end_to_end_text_both_ways_without_echo() {
         matches!(out, Outgoing::Cliprdr(ClipboardMessage::SendFormatData(ref r)) if r.is_error()),
         "no echo, got {out:?}"
     );
+
+    // Then the user copies something else here: the server gets that, not
+    // what it copied itself.
+    let copies = wire.server_copies();
+    wire.fake.copy_text("new from here");
+    wire.worker.send(WorkerMsg::Check { deep: false });
+    wire.run_until("the new text announced", |w| {
+        w.server_copies() == copies + 1
+    });
+    let messages = wire
+        .server
+        .initiate_paste(ClipboardFormatId::CF_UNICODETEXT)
+        .expect("paste");
+    wire.send_to_client(messages.into());
+    wire.run_until("the new text served", |w| {
+        w.server_log.lock().data.len() == 2
+    });
+    let data = wire.server_log.lock().data[1].clone().expect("data");
+    assert_eq!(formats::decode_utf16_text(&data), "new from here");
 }
 
 #[test]

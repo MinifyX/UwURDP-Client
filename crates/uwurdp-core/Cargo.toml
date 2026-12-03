@@ -70,7 +70,7 @@ rustls-native-certs = "0.8"
 x509-cert = { version = "0.2", default-features = false, features = ["std"] }
 
 # `image-data` for pictures both ways; file lists need nothing extra.
-arboard = { version = "3.6", default-features = false, features = ["image-data"] }
+arboard = { version = "3.6", default-features = false, features = ["image-data", "wayland-data-control"] }
 base64 = "0.22"
 parking_lot = "0.12"
 serde = { version = "1", features = ["derive"] }

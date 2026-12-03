@@ -20,8 +20,10 @@ use parking_lot::Mutex;
 use std::path::PathBuf;
 use tracing::warn;
 
-/// Held for every call into arboard, by every session's worker.
-static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+/// Held for every call into arboard, by every session's worker. Holds the
+/// hash of the last text any session put on the clipboard, which came from a
+/// server and so must never be read back as a list of files to offer.
+static ONE_AT_A_TIME: Mutex<Option<u64>> = Mutex::new(None);
 
 pub(crate) trait LocalClipboard {
     /// A number that changes whenever anything puts something on the
@@ -72,12 +74,15 @@ impl LocalClipboard for Arboard {
     }
 
     fn files(&mut self) -> Option<Vec<PathBuf>> {
-        let _one = ONE_AT_A_TIME.lock();
+        let written = ONE_AT_A_TIME.lock();
         let files = match self.0.get().file_list() {
             Ok(files) => files,
             // GTK3 file managers (Nautilus up to 42, Nemo, Caja) offer no
             // `text/uri-list`, only this text next to `gnome-copied-files`.
-            Err(_) => nautilus_files(&self.0.get_text().ok()?)?,
+            Err(_) if cfg!(all(unix, not(target_os = "macos"))) => {
+                files_in_text(&self.0.get_text().ok()?, *written)?
+            }
+            Err(_) => return None,
         };
         let files: Vec<PathBuf> = files
             .into_iter()
@@ -112,7 +117,8 @@ impl LocalClipboard for Arboard {
     }
 
     fn set_text(&mut self, text: &str, html: Option<&str>) -> Result<(), String> {
-        let _one = ONE_AT_A_TIME.lock();
+        let mut written = ONE_AT_A_TIME.lock();
+        *written = Some(super::hash_of(&text));
         match html {
             Some(html) => self.0.set_html(html, Some(text)),
             None => self.0.set_text(text),
@@ -139,6 +145,15 @@ impl LocalClipboard for Arboard {
         self.0.clear().map_err(|e| e.to_string())?;
         self.0.set().file_list(files).map_err(|e| e.to_string())
     }
+}
+
+/// The files in Nautilus' text, unless it is the text we wrote ourselves:
+/// a server could otherwise name any local file and get it offered back.
+fn files_in_text(text: &str, written: Option<u64>) -> Option<Vec<PathBuf>> {
+    if written == Some(super::hash_of(&text)) {
+        return None;
+    }
+    nautilus_files(text)
 }
 
 /// The files in `x-special/nautilus-clipboard\ncopy\nfile:///…` text.
@@ -187,5 +202,18 @@ mod tests {
         assert_eq!(nautilus_files("just some text"), None);
         assert_eq!(nautilus_files("x-special/nautilus-clipboard\ncopy\n"), None);
         assert_eq!(percent_decode("bad%2"), None);
+    }
+
+    #[test]
+    fn text_from_the_server_is_never_read_as_files() {
+        let text = "x-special/nautilus-clipboard\ncopy\nfile:///home/a/x.txt\n";
+        assert_eq!(
+            files_in_text(text, None),
+            Some(vec![PathBuf::from("/home/a/x.txt")])
+        );
+        assert_eq!(
+            files_in_text(text, Some(super::super::hash_of(&text))),
+            None
+        );
     }
 }

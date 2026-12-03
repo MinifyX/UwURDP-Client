@@ -14,12 +14,6 @@ pub(crate) enum Transport {
     Gateway(DuplexStream),
 }
 
-impl Transport {
-    pub(crate) fn is_gateway(&self) -> bool {
-        matches!(self, Self::Gateway(_))
-    }
-}
-
 impl AsyncRead for Transport {
     fn poll_read(
         self: Pin<&mut Self>,

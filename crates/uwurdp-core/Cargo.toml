@@ -60,6 +60,11 @@ ironrdp-rdpeudp = "0.1"
 ironrdp-rdpeudp-tokio = { version = "0.2", features = ["rustls-ring"] }
 # Only for its certificate policy type, which the UDP transport takes.
 ironrdp-tls = { version = "0.3", default-features = false }
+# Lossy UDP (RDP-UDP v1 + DTLS + RDPEMT) and the RD Gateway's UDP side
+# channel: DTLS, which rustls has not, from OpenSSL built from source
+# (`vendored`, so no system OpenSSL on any platform; needs perl and make).
+ironrdp-rdpemt = "0.1"
+openssl = { version = "0.10", features = ["vendored"] }
 
 # `ring` instead of rustls' default `aws-lc-rs`: aws-lc needs CMake and NASM to
 # build on Windows, ring needs nothing beyond the C compiler.

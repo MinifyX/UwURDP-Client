@@ -139,6 +139,7 @@ async fn the_channel_opens_and_data_flows_both_ways() {
         "lvinzenz1.jjkdom.local",
         3389,
         "UwURDP",
+        false,
     )
     .await
     .expect("channel");
@@ -191,7 +192,7 @@ async fn a_refused_channel_names_the_policy() {
         let _ = gateway.io.read(&mut [0u8; 1]).await;
     });
 
-    let err = open_channel(&mut inbound, &mut write, "other", 3389, "UwURDP")
+    let err = open_channel(&mut inbound, &mut write, "other", 3389, "UwURDP", false)
         .await
         .expect_err("refused");
     match err {
@@ -218,7 +219,7 @@ async fn closing_the_rdp_side_closes_the_channel() {
         gateway.accept().await;
         gateway.next().await.packet_type
     });
-    open_channel(&mut inbound, &mut write, "h", 3389, "c")
+    open_channel(&mut inbound, &mut write, "h", 3389, "c", false)
         .await
         .unwrap();
     let (ours, theirs) = tokio::io::duplex(PIPE);

@@ -156,6 +156,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # The vendored OpenSSL (DTLS for lossy and gateway UDP) needs a Windows
+      # perl: Git Bash's msys perl breaks its build. Its output lands in
+      # target/, which rust-cache keeps. The x64 image ships Strawberry Perl,
+      # the arm64 one may not. MSVC's nmake does the make part.
+      - name: Perl for the vendored OpenSSL
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $perl = 'C:\Strawberry\perl\bin\perl.exe'
+          if (-not (Test-Path $perl)) { choco install strawberryperl -y --no-progress }
+          "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
+
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
           toolchain: stable

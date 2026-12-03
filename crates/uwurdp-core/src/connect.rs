@@ -12,9 +12,10 @@
 //! 4. CredSSP (NTLM) when NLA was negotiated.
 //! 5. The rest of the connection sequence (capabilities, licensing, ...).
 //!    With the graphics pipeline on, the client core data announces it
-//!    (`support_dyn_vc_gfx_protocol`). On a direct connection with `udp` on,
-//!    the client also offers UDP; a request for it from the server is
-//!    answered here, after the certificate check (see `udp`).
+//!    (`support_dyn_vc_gfx_protocol`). With `udp` on, the client also offers
+//!    UDP (reliable and lossy; through a gateway only when it offered its UDP
+//!    side channel); each request for it from the server is answered here,
+//!    after the certificate check (see `udp`).
 //!
 //! We drive CredSSP ourselves instead of calling `ironrdp_tokio::connect_finalize`
 //! for two reasons: knowing that an error happened *during authentication* is
@@ -46,8 +47,7 @@ use ironrdp_pdu::rdp::capability_sets::{
     client_codecs_capabilities, BitmapCodecs, CodecProperty, MajorPlatformType, RailSupportLevel,
 };
 use ironrdp_pdu::rdp::client_info::{PerformanceFlags, TimezoneInfo};
-use ironrdp_pdu::rdp::multitransport::MultitransportResponsePdu;
-use ironrdp_rdpeudp_tokio::UdpTransport;
+use ironrdp_pdu::rdp::multitransport::{MultitransportResponsePdu, RequestedProtocol};
 use ironrdp_tokio::{FramedRead, FramedWrite, TokioFramed};
 use std::time::Duration;
 use tokio::net::TcpStream;
@@ -70,9 +70,10 @@ pub(crate) type Stream = TlsStream<Transport>;
 pub(crate) struct Established {
     pub result: ConnectionResult,
     pub framed: Framed,
-    /// The UDP transport, when the server asked for one and it came up.
-    /// Dynamic channels move onto it once the session runs.
-    pub udp: Option<UdpTransport>,
+    /// The UDP transports (reliable, lossy), when the server asked for them
+    /// and they came up. Dynamic channels move onto them once the session runs.
+    pub udp: Option<udp::Link>,
+    pub lossy: Option<udp::Link>,
 }
 
 /// Optional channels built by the caller (they need the session's channels).
@@ -86,7 +87,7 @@ pub(crate) async fn establish(
     target: &RdpTarget,
     channels: Channels,
 ) -> Result<Established, RdpError> {
-    let (transport, client_addr, server_addr) = match &target.gateway {
+    let (transport, client_addr, udp_route) = match &target.gateway {
         Some(gateway) => {
             let tunnel = tokio::time::timeout(
                 HANDSHAKE_TIMEOUT,
@@ -95,11 +96,13 @@ pub(crate) async fn establish(
                     &target.address,
                     target.port,
                     &target.settings.client_name,
+                    target.settings.udp,
                 ),
             )
             .await
             .map_err(|_| RdpError::Timeout)??;
-            (Transport::Gateway(tunnel.stream), tunnel.local_addr, None)
+            let route = tunnel.udp.map(udp::Route::Gateway);
+            (Transport::Gateway(tunnel.stream), tunnel.local_addr, route)
         }
         None => {
             let tcp = tokio::time::timeout(
@@ -116,14 +119,13 @@ pub(crate) async fn establish(
             let client_addr = tcp.local_addr().map_err(|e| RdpError::Unreachable {
                 message: e.to_string(),
             })?;
-            let server_addr = tcp.peer_addr().ok();
-            (Transport::Tcp(tcp), client_addr, server_addr)
+            let route = tcp.peer_addr().ok().map(udp::Route::Direct);
+            (Transport::Tcp(tcp), client_addr, route)
         }
     };
 
-    // UDP only straight to the host: through a gateway it would need the
-    // gateway's DTLS side channel (see `gateway`).
-    let offer_udp = target.settings.udp && !transport.is_gateway() && server_addr.is_some();
+    // UDP needs a way to the host: straight, or the gateway's side channel.
+    let offer_udp = target.settings.udp && udp_route.is_some();
     let connector = build_connector(target, client_addr, channels, offer_udp);
     tokio::time::timeout(
         HANDSHAKE_TIMEOUT,
@@ -131,7 +133,7 @@ pub(crate) async fn establish(
             transport,
             connector,
             target,
-            server_addr.filter(|_| offer_udp),
+            udp_route.filter(|_| offer_udp),
         ),
     )
     .await
@@ -327,7 +329,7 @@ async fn handshake(
     transport: Transport,
     mut connector: ClientConnector,
     target: &RdpTarget,
-    udp_server: Option<std::net::SocketAddr>,
+    udp_route: Option<udp::Route>,
 ) -> Result<Established, RdpError> {
     let mut framed = TokioFramed::new(transport);
 
@@ -365,12 +367,13 @@ async fn handshake(
     }
 
     // Where UDP may go, now that the certificate is the trusted one.
-    let udp_plan = udp_server.map(|server| udp::Plan {
-        server,
+    let udp_plan = udp_route.map(|route| udp::Plan {
+        route,
         server_name: target.address.clone(),
         fingerprint: certificate.observed.fingerprint.clone(),
     });
-    let mut udp_transport: Option<UdpTransport> = None;
+    let mut reliable: Option<udp::Link> = None;
+    let mut lossy: Option<udp::Link> = None;
 
     let mut buf = WriteBuf::new();
     let result = loop {
@@ -389,11 +392,16 @@ async fn handshake(
             let soft_sync = connector
                 .multitransport_soft_sync_negotiated()
                 .unwrap_or(false);
+            // The server may ask for reliable and lossy UDP, once each.
+            let slot = match request.requested_protocol {
+                RequestedProtocol::UdpFecL => &mut lossy,
+                _ => &mut reliable,
+            };
             let outcome = match &udp_plan {
-                Some(plan) if udp_transport.is_none() && udp::wanted(&request, soft_sync) => {
+                Some(plan) if slot.is_none() && udp::wanted(&request, soft_sync) => {
                     match udp::open(&request, plan).await {
-                        Ok(transport) => {
-                            udp_transport = Some(transport);
+                        Ok(link) => {
+                            *slot = Some(link);
                             MultitransportResult::Success
                         }
                         Err(e) => {
@@ -445,14 +453,16 @@ async fn handshake(
     info!(
         width = result.desktop_size.width,
         height = result.desktop_size.height,
-        udp = udp_transport.is_some(),
+        udp = reliable.is_some(),
+        lossy_udp = lossy.is_some(),
         gateway = target.gateway.is_some(),
         "RDP session active"
     );
     Ok(Established {
         result,
         framed,
-        udp: udp_transport,
+        udp: reliable,
+        lossy,
     })
 }
 

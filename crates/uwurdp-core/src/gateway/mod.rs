@@ -14,14 +14,17 @@
 //!    the RDP connection (X.224, TLS to the host, CredSSP) runs on, exactly as
 //!    it would on a TCP socket.
 //!
-//! UDP through the gateway (its DTLS side channel on port 3391) is not done:
-//! over a gateway the session stays on TCP, like with most non-Windows
-//! clients.
+//! With UDP wanted, the tunnel also asks for the gateway's UDP side channel
+//! (`HTTP_CAPABILITY_UDP_TRANSPORT`). When the channel response carries a UDP
+//! port and an authentication cookie, [`Tunnel::udp`] holds what `udp.rs`
+//! needs to reach the host over DTLS through the gateway (see `udp.rs` in
+//! this module). Without them the session simply stays on TCP.
 //!
 //! [MS-TSGU]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-tsgu/
 
 mod http;
 pub(crate) mod tsgu;
+pub(crate) mod udp;
 mod ws;
 
 use crate::config::GatewayTarget;
@@ -50,6 +53,8 @@ pub(crate) struct Tunnel {
     pub stream: DuplexStream,
     /// Our end of the TCP connection to the gateway, for the client info.
     pub local_addr: SocketAddr,
+    /// The gateway's UDP side channel, when it offered one.
+    pub udp: Option<udp::GatewayUdp>,
 }
 
 fn gateway_err(message: impl Into<String>) -> RdpError {
@@ -64,6 +69,7 @@ pub(crate) async fn connect(
     host: &str,
     port: u16,
     client_name: &str,
+    want_udp: bool,
 ) -> Result<Tunnel, RdpError> {
     let tcp = tokio::time::timeout(
         CONNECT_TIMEOUT,
@@ -78,6 +84,7 @@ pub(crate) async fn connect(
     let local_addr = tcp.local_addr().map_err(|e| RdpError::Unreachable {
         message: e.to_string(),
     })?;
+    let gateway_ip = tcp.peer_addr().ok().map(|a| a.ip());
 
     let (mut tls, cert_der) = tls(tcp, &gateway.address).await?;
     debug!(gateway = %gateway.address, "gateway certificate verified");
@@ -107,14 +114,39 @@ pub(crate) async fn connect(
         packets: tsgu::Reader::default(),
     };
 
-    open_channel(&mut reader, &mut write_half, host, port, client_name).await?;
+    let channel = open_channel(
+        &mut reader,
+        &mut write_half,
+        host,
+        port,
+        client_name,
+        want_udp,
+    )
+    .await?;
     info!(%host, port, gateway = %gateway.address, "gateway tunnel open");
+    let udp = match (want_udp, gateway_ip, channel.udp_port, channel.authn_cookie) {
+        (true, Some(ip), Some(udp_port), Some(cookie)) if udp_port != 0 => {
+            debug!(udp_port, "the gateway offers its UDP side channel");
+            Some(udp::GatewayUdp {
+                addr: SocketAddr::new(ip, udp_port),
+                cookie,
+                cert_der,
+                target_port: port,
+            })
+        }
+        (true, ..) => {
+            info!("the gateway offers no UDP side channel; staying on TCP");
+            None
+        }
+        _ => None,
+    };
 
     let (ours, theirs) = tokio::io::duplex(PIPE);
     tokio::spawn(pump(reader, write_half, theirs));
     Ok(Tunnel {
         stream: ours,
         local_addr,
+        udp,
     })
 }
 
@@ -237,7 +269,8 @@ async fn open_channel<R, W>(
     host: &str,
     port: u16,
     client_name: &str,
-) -> Result<(), RdpError>
+    udp: bool,
+) -> Result<tsgu::ChannelResponse, RdpError>
 where
     R: AsyncRead + Unpin,
     W: AsyncWrite + Unpin,
@@ -255,7 +288,9 @@ where
     }
     debug!(version = ?handshake.version, "gateway handshake");
 
-    send(writer, &tsgu::tunnel_create()).await.map_err(lost)?;
+    send(writer, &tsgu::tunnel_create(udp))
+        .await
+        .map_err(lost)?;
     let body = expect(reader, writer, tsgu::PKT_TUNNEL_RESPONSE).await?;
     let tunnel = tsgu::parse_tunnel_response(&body).map_err(gateway_err)?;
     if tunnel.status_code != 0 {
@@ -282,7 +317,7 @@ where
         return Err(refused(channel.error_code));
     }
     debug!(channel_id = ?channel.channel_id, "gateway channel");
-    Ok(())
+    Ok(channel)
 }
 
 /// Copies RDP bytes between the WebSocket and the local pipe until either

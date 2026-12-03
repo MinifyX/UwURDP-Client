@@ -127,8 +127,14 @@ pub(crate) async fn establish(
     // UDP needs a way to the host: straight, or the gateway's side channel.
     let offer_udp = target.settings.udp && udp_route.is_some();
     let connector = build_connector(target, client_addr, channels, offer_udp);
+    // Each UDP attempt (reliable, lossy) may use its own deadline on top.
+    let budget = if offer_udp {
+        HANDSHAKE_TIMEOUT + 2 * udp::UDP_CONNECT_TIMEOUT
+    } else {
+        HANDSHAKE_TIMEOUT
+    };
     tokio::time::timeout(
-        HANDSHAKE_TIMEOUT,
+        budget,
         handshake(
             transport,
             connector,

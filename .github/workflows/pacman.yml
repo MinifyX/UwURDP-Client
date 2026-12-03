@@ -73,6 +73,8 @@ jobs:
           node scripts/aur.mjs "$version" --sums "$RUNNER_TEMP/SHA256SUMS.txt" --out "$RUNNER_TEMP/pkg"
           echo "built=true" >> "$GITHUB_OUTPUT"
 
+      # --nodeps: the runtime dependencies (webkit2gtk-4.1, gtk3) aren't
+      # needed to repack a .deb.
       # makepkg refuses to run as root. The package only unpacks the .deb, so
       # the aarch64 one is made here too, with makepkg told it is building for
       # aarch64; nothing in it is compiled.
@@ -89,7 +91,7 @@ jobs:
           for arch in x86_64 aarch64; do
             conf=/etc/makepkg.conf
             [ "$arch" = aarch64 ] && conf="$RUNNER_TEMP/makepkg-aarch64.conf"
-            su builder -c "cd '$RUNNER_TEMP/pkg' && PKGDEST='$RUNNER_TEMP/out-$arch' makepkg --config '$conf' --cleanbuild --noconfirm"
+            su builder -c "cd '$RUNNER_TEMP/pkg' && PKGDEST='$RUNNER_TEMP/out-$arch' makepkg --config '$conf' --cleanbuild --nodeps --noconfirm"
             cp "$RUNNER_TEMP/out-$arch"/*.pkg.tar.zst "repo/$arch/"
           done
           ls -lR repo

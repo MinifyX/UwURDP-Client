@@ -405,13 +405,14 @@ function releaseBody(aurLive) {
       'Fedora / openSUSE',
       `${code('UwURDP-linux-x64.rpm')} · ARM: ${code('UwURDP-linux-arm64.rpm')}`,
     ],
-    // The AUR package only once it exists there; AUR registration can be closed for a while.
+    // The AUR package once it exists there (AUR registration can be closed for
+    // a while); until then UwURDP's own pacman repository (.github/workflows/pacman.yml).
     aurLive
       ? ['Arch Linux', 'Arch Linux', 'AUR: `yay -S uwurdp-bin`']
       : [
-          'Arch Linux',
-          'Arch Linux',
-          `${code('UwURDP-linux-x64-portable.tar.gz')} (AUR: ${code('uwurdp-bin')} folgt / coming)`,
+          'Arch / CachyOS',
+          'Arch / CachyOS',
+          `[pacman-Repo / pacman repository](${guide}#linux): ${code('uwurdp-bin')}`,
         ],
     [
       'Linux portabel',

@@ -1,0 +1,177 @@
+name: pacman
+
+# UwURDP's own pacman repository, for Arch and everything built on it
+# (CachyOS, EndeavourOS, Manjaro). The AUR takes no new accounts at the
+# moment, so the same uwurdp-bin package is built here for every published
+# release and served from the orphan branch `pacman`:
+#
+#   [uwurdp]
+#   Server = https://raw.githubusercontent.com/MinifyX/UwURDP-Client/pacman/$arch
+#
+# and from then on `pacman -Syu` updates UwURDP with everything else.
+# docs/install.md says how to add it.
+#
+# Betas too: UwURDP has had nothing else so far, and pacman sorts
+# 0.2.0beta.8 before 0.2.0, so a stable release still wins once it comes.
+#
+# Two jobs: `build` runs makepkg and has nothing worth taking; `publish`
+# builds nothing, holds the signing key and the writing token, signs and
+# pushes.
+
+on:
+  release:
+    types: [published]
+  # Again for a release, e.g. the current one once this workflow exists.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 0.2.0-beta.8'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pacman
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build uwurdp-bin
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: archlinux:base-devel
+    outputs:
+      version: ${{ steps.pkgbuild.outputs.version }}
+      built: ${{ steps.pkgbuild.outputs.built }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # The PKGBUILD is the AUR's, written by scripts/aur.mjs from the
+      # release's own SHA256SUMS.txt, so makepkg checks the .deb it repacks
+      # against the checksum the release page shows. A release without the
+      # .deb files (a Windows-only one) leaves the repository as it is.
+      - name: Write the PKGBUILD
+        id: pkgbuild
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          pacman -Syu --noconfirm --needed nodejs
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/SHA256SUMS.txt" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}/SHA256SUMS.txt"
+          if ! grep -q 'UwURDP-linux-x64.deb' "$RUNNER_TEMP/SHA256SUMS.txt" \
+            || ! grep -q 'UwURDP-linux-arm64.deb' "$RUNNER_TEMP/SHA256SUMS.txt"; then
+            echo "::notice::UwURDP $version has no .deb files, so the pacman repository stays as it is."
+            echo "built=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/aur.mjs "$version" --sums "$RUNNER_TEMP/SHA256SUMS.txt" --out "$RUNNER_TEMP/pkg"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      # makepkg refuses to run as root. The package only unpacks the .deb, so
+      # the aarch64 one is made here too, with makepkg told it is building for
+      # aarch64; nothing in it is compiled.
+      - name: Build the packages
+        if: steps.pkgbuild.outputs.built == 'true'
+        run: |
+          set -euo pipefail
+          useradd -m builder
+          chown -R builder "$RUNNER_TEMP/pkg"
+          mkdir -p repo/x86_64 repo/aarch64
+          sed 's/^CARCH=.*/CARCH="aarch64"/; s/^CHOST=.*/CHOST="aarch64-unknown-linux-gnu"/' /etc/makepkg.conf > "$RUNNER_TEMP/makepkg-aarch64.conf"
+          for arch in x86_64 aarch64; do
+            conf=/etc/makepkg.conf
+            [ "$arch" = aarch64 ] && conf="$RUNNER_TEMP/makepkg-aarch64.conf"
+            su builder -c "cd '$RUNNER_TEMP/pkg' && PKGDEST='$RUNNER_TEMP/out-$arch' makepkg --config '$conf' --cleanbuild --noconfirm"
+            cp "$RUNNER_TEMP/out-$arch"/*.pkg.tar.zst "repo/$arch/"
+          done
+          ls -lR repo
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.pkgbuild.outputs.built == 'true'
+        with:
+          name: pacman-packages
+          path: repo/
+          if-no-files-found: error
+
+  publish:
+    name: Sign and publish
+    needs: build
+    if: needs.build.outputs.built == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The plain Arch image, nothing installed into it but git: repo-add and
+    # gpg come with pacman itself.
+    container: archlinux:base
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: pacman-packages
+          path: repo
+
+      # Every package and the database are signed with the key in
+      # packaging/pacman/uwurdp.asc, which is what people trust with
+      # `pacman-key --lsign-key`. Without the secret there is no repository:
+      # an unsigned one is not something to tell anyone to add.
+      - name: Sign, index and publish
+        env:
+          PACMAN_SIGNING_KEY: ${{ secrets.PACMAN_SIGNING_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+          GIT_AUTHOR_NAME: UwURDP Release
+          GIT_AUTHOR_EMAIL: release@uwurdp.invalid
+          GIT_COMMITTER_NAME: UwURDP Release
+          GIT_COMMITTER_EMAIL: release@uwurdp.invalid
+        run: |
+          set -euo pipefail
+          if [ -z "${PACMAN_SIGNING_KEY}" ]; then
+            echo "::notice::No PACMAN_SIGNING_KEY secret, so the pacman repository was not updated."
+            exit 0
+          fi
+          pacman -Sy --noconfirm --needed git
+
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$PACMAN_SIGNING_KEY" | gpg --batch --import
+          fpr=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+
+          for arch in x86_64 aarch64; do
+            (
+              cd "repo/$arch"
+              for pkg in *.pkg.tar.zst; do
+                gpg --batch --yes --local-user "$fpr" --detach-sign --no-armor "$pkg"
+              done
+              repo-add --sign --key "$fpr" --verify uwurdp.db.tar.gz *.pkg.tar.zst
+              # repo-add leaves uwurdp.db and uwurdp.files as symlinks;
+              # GitHub serves the link's text, not its target.
+              for link in uwurdp.db uwurdp.db.sig uwurdp.files uwurdp.files.sig; do
+                cp --remove-destination "$(readlink "$link")" "$link"
+              done
+            )
+          done
+          rm -rf "$GNUPGHOME"
+
+          # One commit, pushed over the last one: the branch carries the
+          # current packages and nothing that was ever in it before, so the
+          # repository does not grow by a release's worth every time.
+          dir="$RUNNER_TEMP/pacman"
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git() { command git -c core.hooksPath=/dev/null -c safe.directory='*' "$@"; }
+          git init -q -b pacman "$dir"
+          cp -r repo/x86_64 repo/aarch64 "$dir/"
+          curl -fsSL --retry 5 --retry-all-errors -o "$dir/uwurdp.asc" \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/packaging/pacman/uwurdp.asc"
+          printf '%s\n' '# UwURDP pacman repository' '' \
+            'Written by .github/workflows/pacman.yml for every published release.' \
+            'How to add it: docs/install.md on the main branch, section Linux.' > "$dir/README.md"
+          git -C "$dir" add --all
+          git -C "$dir" commit -qm "UwURDP $VERSION"
+          git -C "$dir" push -q --force "$remote" HEAD:pacman
+          echo "Repository: https://raw.githubusercontent.com/$GITHUB_REPOSITORY/pacman/\$arch"

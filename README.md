@@ -120,7 +120,8 @@ Linux (x86_64 and arm64).
    `UwURDP-windows-x64-setup.exe` (`UwURDP-windows-arm64-setup.exe` on ARM),
    `UwURDP-macos-universal.dmg`, or on Linux `UwURDP-linux-x64.deb` /
    `.rpm` (`…-arm64…` on ARM), or the `…-portable.tar.gz` to just unpack and
-   run. An Arch package (`uwurdp-bin`) is planned.
+   run. On Arch and CachyOS, UwURDP's own pacman repository —
+   [docs/install.md](docs/install.md#linux) says how to add it.
 2. Run it. Neither Windows nor macOS knows the setup, because it isn't signed
    with a paid certificate: on Windows **More info → Run anyway**, on macOS
    **System Settings → Privacy & Security → Open Anyway**.
@@ -205,7 +206,8 @@ not a downgrade.
 | `docs/`                | Vision, architecture, design, roadmap, install guide                      |
 | `release-notes/`       | What's new, per version                                                   |
 | `scripts/`             | Building the setup, releasing                                             |
-| `packaging/aur`        | The Arch package, for when it exists                                      |
+| `packaging/aur`        | The Arch package `uwurdp-bin` (AUR and the pacman repository)             |
+| `packaging/pacman`     | The pacman repository's signing key (`.github/workflows/pacman.yml`)      |
 
 ## Development
 

@@ -36,7 +36,8 @@ all of it and a `SHA256SUMS.txt`, and writes the update feeds (Windows, macOS, t
 Linux packages) to the `updates` branch. It waits until everything is online and checks it, then writes
 the AUR package `uwurdp-bin` (`scripts/aur.mjs`) to `target/aur/uwurdp-bin` — or commits and pushes
 it from the checkout `UWURDP_AUR_DIR` points at. CI's `aur.yml` pushes it too once the secret
-`AUR_SSH_PRIVATE_KEY` is set. If CI can't build for some reason, `pnpm release --windows-only`
+`AUR_SSH_PRIVATE_KEY` is set, and CI's `pacman.yml` builds the same package into UwURDP's own signed
+pacman repository (branch `pacman`, key in `packaging/pacman/uwurdp.asc`, secret `PACMAN_SIGNING_KEY`). If CI can't build for some reason, `pnpm release --windows-only`
 builds Windows x64 on this machine (on Windows) and publishes it alone.
 
 `pnpm release --dry-run` does everything up to publishing — waits for CI, downloads, signs, checks the

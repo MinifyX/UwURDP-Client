@@ -6,7 +6,7 @@ Tauri-RDP-Client (RDCMan-Dichte) auf IronRDP mit eigenem Sync (UwUSync/UwULock).
 
 - `crates/uwurdp-core` RDP-Engine (Verbindung, Frames, Clipboard, Config) · `-proto` · `-import` (RDCMan u. a.) · `-store` · `-sync` (UwUSync/UwULock) · `-vault` (Schlüsselableitung, Record-Verschlüsselung)
 - `apps/desktop` Haupt-App (Vite/React + `src-tauri`) · `apps/setup` Windows-Setup-UI
-- `vendor/` gepatchte Fremd-Crates (ironrdp-graphics, ironrdp-pdu), `brand/`, `packaging/aur`, `release-notes/`
+- `vendor/` gepatchte Fremd-Crates (ironrdp-graphics, ironrdp-pdu), `brand/`, `packaging/aur`, `packaging/pacman`, `release-notes/`
 
 ## Befehle
 
@@ -31,7 +31,7 @@ Tauri-RDP-Client (RDCMan-Dichte) auf IronRDP mit eigenem Sync (UwUSync/UwULock).
 
 - `pnpm release` (`scripts/release.mjs`, braucht lokalen Update-Signing-Key). Version in `Cargo.toml` (workspace), beiden `tauri.conf.json` und den `package.json` setzen.
 - `release-notes/unreleased.json` (de/en) in `<version>.json` umbenennen, mergen, Tag `v<version>` auf Merge-Commit. Ohne die Datei bricht der Release ab.
-- Weitere Kanäle: `build:mas` (Mac App Store, `docs/app-store.md`), `scripts/aur.mjs` (AUR).
+- Weitere Kanäle: `build:mas` (Mac App Store, `docs/app-store.md`), `scripts/aur.mjs` (AUR) und `.github/workflows/pacman.yml` (eigenes signiertes pacman-Repo, Branch `pacman`).
 
 ## Security
 

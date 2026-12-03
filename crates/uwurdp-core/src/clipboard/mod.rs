@@ -68,6 +68,9 @@ pub(crate) const AUTO_DOWNLOAD_LIMIT: u64 = 256 * 1024 * 1024;
 /// sent anyway.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Unanswered requests at most; the channel itself fails the 65th.
+const MAX_UNANSWERED: usize = 8;
+
 /// How often download progress reaches the page.
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
@@ -787,9 +790,12 @@ impl Wanted {
 /// The CLIPRDR backend: forwards everything to the worker, and fetches what
 /// the server copies.
 ///
-/// The channel matches a format data response to the request before it by
-/// order alone (and recognizes the file list that way), so the backend keeps
-/// exactly one request in flight and queues the rest.
+/// The channel matches a format data response to the oldest unanswered
+/// request by order alone, with no timeout (and recognizes the file list that
+/// way), so the backend keeps the same list of what it sent and pairs answers
+/// the same way. One request goes out at a time; one the server takes too
+/// long with stops blocking the next, but stays in the list, so its late
+/// answer (a big folder's file list) still finds its request.
 pub(crate) struct ClipboardBackend {
     worker: ClipboardHandle,
     /// Straight to the session loop, for what needs no clipboard access.
@@ -797,7 +803,8 @@ pub(crate) struct ClipboardBackend {
     /// Counts the server's copies; answers to an older one are dropped.
     generation: u64,
     queue: VecDeque<Wanted>,
-    in_flight: Option<(u64, Wanted, Instant)>,
+    /// Sent and not answered yet, oldest first, as the channel keeps them.
+    sent: VecDeque<(u64, Wanted, Instant)>,
     content: RemoteContent,
 }
 
@@ -817,7 +824,7 @@ impl ClipboardBackend {
             session,
             generation: 0,
             queue: VecDeque::new(),
-            in_flight: None,
+            sent: VecDeque::new(),
             content: RemoteContent::default(),
         }
     }
@@ -825,28 +832,31 @@ impl ClipboardBackend {
     /// Called by the session every few seconds: a request the server never
     /// answered must not block the next ones forever.
     pub(crate) fn tick(&mut self) {
-        if self
-            .in_flight
-            .is_some_and(|(_, _, at)| at.elapsed() >= REQUEST_TIMEOUT)
-        {
-            debug!("the server never answered a clipboard request");
-            self.in_flight = None;
-            self.pump();
-        }
+        self.pump();
     }
 
-    /// The channel refused the request in flight; go on with the next.
+    /// The channel refused the request just sent; go on with the next.
     fn refused(&mut self) {
-        self.in_flight = None;
+        self.sent.pop_back();
         self.pump();
     }
 
     fn pump(&mut self) {
-        if self.in_flight.is_some() {
+        let waiting = self
+            .sent
+            .back()
+            .is_some_and(|(_, _, at)| at.elapsed() < REQUEST_TIMEOUT);
+        // Well below the channel's own limit, past which it fails a request
+        // without telling which one.
+        if waiting || self.sent.len() >= MAX_UNANSWERED {
             return;
         }
         if let Some(wanted) = self.queue.pop_front() {
-            self.in_flight = Some((self.generation, wanted, Instant::now()));
+            if !self.sent.is_empty() {
+                debug!("the server is slow to answer a clipboard request");
+            }
+            self.sent
+                .push_back((self.generation, wanted, Instant::now()));
             (self.session)(Outgoing::Cliprdr(ClipboardMessage::SendInitiatePaste(
                 wanted.format(),
             )));
@@ -855,13 +865,14 @@ impl ClipboardBackend {
 
     /// Takes the request an answer belongs to; `Some` if it is current.
     fn answered(&mut self) -> Option<Wanted> {
-        let (generation, wanted, _) = self.in_flight.take()?;
+        let (generation, wanted, _) = self.sent.pop_front()?;
         (generation == self.generation).then_some(wanted)
     }
 
     /// Everything of the current copy is fetched: hand it to the worker.
     fn deliver_if_complete(&mut self) {
-        if self.queue.is_empty() && !self.content.is_empty() {
+        let waiting = self.sent.iter().any(|(g, _, _)| *g == self.generation);
+        if self.queue.is_empty() && !waiting && !self.content.is_empty() {
             let content = std::mem::take(&mut self.content);
             self.worker.send(WorkerMsg::Store(content));
         }

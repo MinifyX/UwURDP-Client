@@ -316,15 +316,27 @@ pub(crate) fn parse_channel_response(body: &[u8]) -> Result<ChannelResponse, Str
     if fields & HTTP_CHANNEL_RESPONSE_FIELD_CHANNELID != 0 {
         response.channel_id = Some(b.u32()?);
     }
-    if fields & HTTP_CHANNEL_RESPONSE_FIELD_UDPPORT != 0 {
-        response.udp_port = Some(b.u16()?);
-    }
-    if fields & HTTP_CHANNEL_RESPONSE_FIELD_AUTHNCOOKIE != 0 {
-        let len = usize::from(b.u16()?);
-        if len > MAX_AUTHN_COOKIE {
-            return Err(format!("gateway UDP cookie of {len} bytes is too large"));
-        }
-        response.authn_cookie = Some(b.take(len)?.to_vec());
+    // The UDP fields are optional extras: a bad one costs UDP, never the tunnel.
+    let mut udp = || -> Result<(Option<u16>, Option<Vec<u8>>), String> {
+        let port = if fields & HTTP_CHANNEL_RESPONSE_FIELD_UDPPORT != 0 {
+            Some(b.u16()?)
+        } else {
+            None
+        };
+        let cookie = if fields & HTTP_CHANNEL_RESPONSE_FIELD_AUTHNCOOKIE != 0 {
+            let len = usize::from(b.u16()?);
+            if len > MAX_AUTHN_COOKIE {
+                return Err(format!("gateway UDP cookie of {len} bytes is too large"));
+            }
+            Some(b.take(len)?.to_vec())
+        } else {
+            None
+        };
+        Ok((port, cookie))
+    };
+    match udp() {
+        Ok((port, cookie)) => (response.udp_port, response.authn_cookie) = (port, cookie),
+        Err(e) => tracing::debug!(error = %e, "ignoring the gateway's UDP fields"),
     }
     Ok(response)
 }
@@ -422,9 +434,15 @@ mod tests {
                 authn_cookie: Some(vec![1, 2, 3]),
             }
         );
-        // A cookie longer than the packet, or over the cap, is an error.
-        assert!(parse_channel_response(&[0, 0, 0, 0, 2, 0, 0, 0, 9, 0, 1]).is_err());
-        assert!(parse_channel_response(&[0, 0, 0, 0, 2, 0, 0, 0, 0xFF, 0xFF]).is_err());
+        // A cookie longer than the packet, or over the cap, costs only UDP.
+        for body in [
+            &[0, 0, 0, 0, 2, 0, 0, 0, 9, 0, 1][..],
+            &[0, 0, 0, 0, 2, 0, 0, 0, 0xFF, 0xFF],
+        ] {
+            let response = parse_channel_response(body).unwrap();
+            assert_eq!(response.error_code, 0);
+            assert_eq!(response.authn_cookie, None);
+        }
     }
 
     #[test]

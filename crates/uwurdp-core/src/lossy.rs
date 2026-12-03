@@ -71,6 +71,9 @@ struct Link {
     since_ack_of_acks: u32,
     /// The negotiated datagram size.
     mtu: u16,
+    /// A well-formed datagram arrived since the flag was last cleared; the
+    /// peer's keepalives are bare ACKs, so payload alone is no sign of life.
+    heard: bool,
 }
 
 impl Link {
@@ -122,6 +125,7 @@ impl Link {
             peer_ack: isn,
             since_ack_of_acks: 0,
             mtu,
+            heard: false,
         })
     }
 
@@ -220,6 +224,7 @@ impl Link {
     fn receive(&mut self, bytes: &[u8]) -> Option<Vec<u8>> {
         // FEC packets (which IronRDP does not decode) and garbage end here.
         let datagram: V1Datagram = decode(bytes).ok()?;
+        self.heard = true;
         if datagram.syn_data.is_some() {
             return None; // a repeated SYN+ACK
         }
@@ -448,11 +453,14 @@ async fn run(
         tokio::select! {
             r = tokio::time::timeout_at(last_heard + IDLE, socket.recv(&mut buf)) => {
                 let n = r.map_err(|_| "idle".to_owned())?.map_err(|e| format!("UDP receive: {e}"))?;
-                let Some(payload) = link.receive(&buf[..n]) else { continue };
+                let payload = link.receive(&buf[..n]);
                 // shortcut: any well-formed RDP-UDP datagram counts as life, even one DTLS then
                 // rejects; tie it to a valid DTLS record if spoofed keepalives become a concern.
-                last_heard = Instant::now();
-                ack_at.get_or_insert(last_heard + ACK_DELAY);
+                if std::mem::take(&mut link.heard) {
+                    last_heard = Instant::now();
+                }
+                let Some(payload) = payload else { continue };
+                ack_at.get_or_insert(Instant::now() + ACK_DELAY);
                 dtls.push(payload);
                 for record in dtls.read()? {
                     if let Err(e) = tunnel.handle_pdu(&record) {
@@ -470,9 +478,14 @@ async fn run(
             }
             message = from_session.recv() => {
                 let Some(message) = message else { return Ok(()) };
-                tunnel.send_data(&message).map_err(|e| e.to_string())?;
+                // Lossy: a message that does not fit a record is dropped, not fatal.
+                if let Err(e) = tunnel.send_data(&message) {
+                    debug!(error = %e, "dropping a lossy UDP message");
+                }
                 while let Some(pdu) = tunnel.poll_pdu() {
-                    dtls.write(&pdu)?;
+                    if let Err(e) = dtls.write(&pdu) {
+                        debug!(error = %e, len = pdu.len(), "dropping a lossy UDP message");
+                    }
                 }
                 flush(&mut dtls, &mut link, &socket).await?;
                 last_sent = Instant::now();
@@ -617,6 +630,16 @@ mod tests {
         c.peer_ack = ISN.wrapping_add(8);
         b.receive(&c.ack());
         assert_eq!(b.seen.len(), 2);
+    }
+
+    #[test]
+    fn a_bare_ack_is_a_sign_of_life() {
+        let mut a = link();
+        let mut b = server_link(ISN);
+        assert!(b.receive(&a.ack()).is_none());
+        assert!(std::mem::take(&mut b.heard));
+        assert!(b.receive(&[0xFF; 3]).is_none());
+        assert!(!b.heard);
     }
 
     /// A lossy server on loopback: SYN+ACK, DTLS, RDPEMT, then echoes one

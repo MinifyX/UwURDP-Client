@@ -1,43 +1,43 @@
 {
-  "version": "0.2.0-beta.5",
-  "notes": "{\"de\":\"UwURDP 0.2.0-beta.5 ✧ Neue RDP-Engine\\n\\n- Unter der Haube läuft die aktuelle IronRDP-Version. Verbindung, Anmeldung (NLA), Grafik mit H.264, Zwischenablage, Laufwerke, Ton und Größenänderung funktionieren wie bisher\\n- Freigegebene Laufwerke bestätigen „Puffer leeren“ jetzt, statt es abzulehnen\",\"en\":\"UwURDP 0.2.0-beta.5 ✧ New RDP engine\\n\\n- Under the hood runs the current IronRDP. Connecting, signing in (NLA), graphics with H.264, clipboard, drives, sound and resizing work as before\\n- Shared drives now confirm “flush buffers” instead of refusing it\"}",
-  "pub_date": "2026-11-18T12:41:13Z",
+  "version": "0.2.0-beta.7",
+  "notes": "{\"de\":\"- Vollbild füllt wieder den ganzen Bildschirm statt nur einer schmalen Spalte links (Windows, Linux)\\n- Dateien vom Server kopieren klappt jetzt auch bei großen Ordnern, deren Liste länger als 15 Sekunden braucht. Vorher ging die Kopie still verloren\\n- Unter Windows fügt der Explorer nach einer Kopie vom Server die neuen Dateien ein und nicht mehr die zuletzt kopierten\\n- Unter Linux kommen Dateien aus Nautilus (bis 42), Nemo und Caja jetzt als Dateien auf dem Server an statt als Text\\n- Unter Linux mit Wayland (z. B. KDE) kommt Text, den du hier kopierst, nach einer Kopie vom Server wieder auf dem Server an. Vorher wurde dort weiter die alte Kopie vom Server eingefügt\",\"en\":\"- Full screen fills the whole screen again instead of a narrow column on the left (Windows, Linux)\\n- Copying files from the server now also works for big folders whose list takes longer than 15 seconds. Before, the copy was silently lost\\n- On Windows, Explorer now pastes the new files after a copy from the server, not the ones copied before\\n- On Linux, files from Nautilus (up to 42), Nemo and Caja now arrive on the server as files instead of text\\n- On Linux with Wayland (e.g. KDE), text copied here after a copy from the server reaches the server again. Before, the server kept pasting its own earlier copy\"}",
+  "pub_date": "2026-12-03T09:28:51Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dock9lOVUvSTRFenp5M09laTlGbURQN3ZQNzRwWFdCbVVwSjZmTEVPZXdOMWlacWVSdS9WR3h6OVhiSUNnVnlTVW9JRklWNmg5RjNldEczMWdLN29LOFEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjUwCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNS5leGUKek91N29aZEtQNy9ROUErcHQwUUxGeHFDQ1pyWEJscGpRRHNpOVh4NExkL3I5c2cyeWxYdTFQWmxTU1BHbElpQlNyLzdOQ3Z0bU5JR3JjUmNKOGpKRGc9PQo=",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-windows-x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockVOUENyeXk2bS8xOEpxQ2UwenBzL0ZlRTZnSDgrSFFWaXdURU9QZmhTT1lrVDhaN0NEMCtXeUc5VU9BZlhOdEE2bXpUTHN1d3Eza28xQnY5MEx4N0FzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDAxCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNy5leGUKeHo3OHBvWGsxSU51K3h5MWRWL2ZmREFHTTdPYVhHdWZqYnd4OW9OVVBpUWE1VWwrdVcrUlI1TnB5djQwK2FnbkZjVTg5MzVyVXZFQmRhZnpXcldiRFE9PQo=",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-windows-x64-setup.exe"
     },
     "windows-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockorUVRrMkV4ekdsQjZqL2ppZEJDOFVOZ3kwemNMZ01MdE56NXp5Ym5xQ0VwbmVtOXhEOXo5aXFoUHBPOXFmSzlUOFhMZktldXl2MlJpZlZwRG5LRWdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjUxCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNS13aW5kb3dzLWFybTY0LmV4ZQo4aG9ObEh2Yk9DbmhYbG8xQmVoVUxadkpmckREbW40akhwL1N4SVd2TVN5ZzFPcXh3RVMzV0ZQTWxJNVJ6ODkzM0tMTHd3OVgxS05RbmFVTXQrajdDQT09Cg==",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-windows-arm64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockFvUW9ubUNyWnd4NUxWT3p1dHBxRkdMWUZqZ3FJOW50NjQ3endvTlU3OUpKUFBKdEtmTkMvMmtNK1BBdWd0aXRYRlpqYVNmVWp6V0JTYzY0WUUvK2d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDAyCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNy13aW5kb3dzLWFybTY0LmV4ZQpnRWwzdFlCOE5hWGRBTGw4NGN6dDBPTkNNNVNWRHlOS3JodG4yTDM5bGQwK1BESmk1a29FdWxUUlNrSlZ5QmhmUk53RGdKSjg5U0JwU0IxSk1WaDZCUT09Cg==",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-windows-arm64-setup.exe"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockhRVDhvL0NjZkl1VzNFOCt3TnQ1N2VaQzdBU0JRYXFlS3VxWC9EZUx3czZVWjRuWkFtK044a3VnTlNod0hXcG9URVNENFFzaDkrekZVWGV0UXpKbkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjUyCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNS1tYWNvcy1hcm02NC11cGRhdGUKMVQyZ2x3Q0VHWVkwdlIrei9zcTE0VHIzcHMyRU9YTkF2QW01RXdQZ2toUUMxcXRxRDdxSVVLRmp0bHAvK1h6VW1GOFZEVzY0OUJ2RW82Y2Y3NktBQ0E9PQo=",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-update-macos-universal"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dock1senlJNXZwYjBJdjZOaVBxY3dlcGpaZXJiNTBMa3JZbGp0MHpuaVBXNmlDRURlazNUK1FzTnhBYUhFL1JBdnFZMldhbkJoTVdIUlV5SitZQ1h1a3dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDAyCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNy1tYWNvcy1hcm02NC11cGRhdGUKZk1oNVpkdHJpR25JVEZrVFBsWXZNL2pHWFBoVm4zb0VsSEc2OXo3MXY4TjdpZXJDeElGbCtSRHgxd2ZjT2RNV1RsVzBwYlJaQlZTZUd0SWFZczZxREE9PQo=",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-update-macos-universal"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockFhVEFEclFTM0w1S25LeUduS1pqdXY3ZG82TVF1SnN2K1phNis2bUF5RldjbDZRRWlRMndFTXZGZGUvZ0syQnVXTTNiTHBZQXZHL0txV3hjenpxbHdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjUyCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNS1tYWNvcy14NjQtdXBkYXRlCjZiNmFjQW91TmFodDRqejFid0t4MlBZRGRqY0tJdFZXRzR1RnlZM0xuRFhHNGVtSHYrQVREcmMzbXlkVXpNcG9QVFBOUGxrK2Z4Y1JESXVSb0VuWUR3PT0K",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-update-macos-universal"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockhqajcwSmdhR3NxaFFsMlVKUWEvcHFreTljWHJlaDIyemx3ejZGeithZlBuSy9ZUVJTMlo5SHZ4cno2VkF4S0MxRmZGaTJJN2EwN0RCOUIxdENuS1FvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDAzCWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNy1tYWNvcy14NjQtdXBkYXRlCnpJa2g0WS9CWS9QMDFsVStQRTg1SkxUQXMwYytJV1lsaGx2U3R4ZlN5TU0yNHM3eERaT1VxazB3ZVpDVTZRWTNITTdRNGhFazNYQkV1eC92TjhkSERnPT0K",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-update-macos-universal"
     },
     "linux-x86_64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockJSaFYwSWJHdXNEVXR5anJ5MXEyYnl5NVF3dVJoN3JCTGQ2M2VlMHV4SjZ5RmtaUGdKdjdoZGdHYUorMVh0YVRmQ05nWU5NNXh0QW85c2dpcWxaMEFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjUzCWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNS1saW51eC14ODZfNjQuZGViCk13cHRlRnJjdzhnUW04aWI1aUVabUpTWC9ZbHdneEZETE9XeUFMc2lxeXArVGcxZFh3ZkVpZFFvU0czbjZHOXNiOGZxZUhYZUdaZU82RTk0VVI4MENBPT0K",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-linux-x64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dock12dWFvRENWMGUzQ1FhYlZWNGNCazV2dDUzL0Q2elRNTGNMMG5RbFlsa0VETEJxZ3psV0xaMG12NzdCQktOcGV3TytlZjArNkhDVjNDNVVSbTZtM2dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDAzCWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNy1saW51eC14ODZfNjQuZGViCllQOHBWbVpWMVJPZjUyZ2FYZGJKT3ZicmZwZHFHK1JJSEZUc0RiWkxxUUxOWVcxelBjb3JudzlXQmt4UGF3TVVWMC9sdVYxQUtjV29ZZEhVMHIyQ0NRPT0K",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-linux-x64.deb"
     },
     "linux-x86_64-rpm": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1doclBud0wwa1VRRDFjMWF6Z3BUTDhrNEw3eWhab3gxRmVkY09Lb0w1ak5nQ1FXdHgzYjBkampCSzZZdUtBcFZUQTdqQzNUNzd6Yk4zb0xkR1VLSWZaYmd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjU0CWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNS1saW51eC14ODZfNjQucnBtCmJaTFdqcnJKWkVkYUQyOHMzTHZkeVpuU0I2QWx2aTcyVHVxbmM5YUdEQTJYbXV3QUJTY1VoZWh1WGVEYWJKTHFXVUtqTFJnT05LazFLMVo2MWQyK0J3PT0K",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-linux-x64.rpm"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockJHKzBxeXMrMFk5N2p6RWEybkNZRHlvL2R0TDBmbzlObkNBVVF4RmpZcWphN2pVbjRRa2l1NE12Vm9Wb2FZWmJvUElMK3RKYTR0TldGaC9nKzBMU2drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDA0CWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNy1saW51eC14ODZfNjQucnBtCmlVbnU2a2RiN0NSamtORG10ZTY2cEhKSU1tb1Rhb0RVUkhLa3lxaDNKMnNLeXdkOXlFMFZ6cE9ldTBHRjViU2cyUC9HZFpxbDdlcFg2QlRWMFhodEFBPT0K",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-linux-x64.rpm"
     },
     "linux-aarch64-deb": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dock5UZTBJUWtQM3B2SkFOSTh4VnV2VXc4Q2hNM2xsbmxhcTRwcS9sNzdKZXViQ3N3KzhidGkrQm5GeXdRNGtDK2FJTE5GUk42WmpLVThBNlVuTUIzSkFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjU1CWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNS1saW51eC1hYXJjaDY0LmRlYgpvcUhjQmVMSTVrSXNqckE2YkdyWG1HdStEQTJ0TGtRb0pEVnRHSUhjOVFwUndWM1I5OEUyUkw2dllJcjkxUHFCUTNzYXhDTUR4MVgyUFpoVTFTUmFDQT09Cg==",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-linux-arm64.deb"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dock1qL2w3cWRaM0pZRklkZk0vZXRpb2dYbzlyK1l3eU1vVWtIZ0J1T2x6ajZTbWU5Skl6bHBEZ3l3eXZKMzhmMUhtTXdRVDBJb29kdU4rMG0wRURYblEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDA0CWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNy1saW51eC1hYXJjaDY0LmRlYgpScnJOYnRjemZ1M2FTM1VoRC9LOGhVTWdhY1NJRnZEdXNockxlWWFRczF3ZDNlbm9tc0NYQ1d5SUdiQU5IOXlwR0htV0VENE56ZFZiay9uWHpTanVDQT09Cg==",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-linux-arm64.deb"
     },
     "linux-aarch64-rpm": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockFIL0dQdERNWlZWdmo4ZTA0bjkvTUJlQWNTNEkrMWUyR0QxNElTRldlcSs4K3psbnVyK1ZnWklWcEZxdWV3bndsRzI2cHd6eUU5eHBFbGtLT1NBV2dNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjU1CWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNS1saW51eC1hYXJjaDY0LnJwbQpWQXhlNXl5aDRRMUdNdHJjQ1FyRHY4dFpRT0QvU0EveXIwL0JMWkU5eFlLdkhnOTNQc01ES2oxaW1iYzNueEpkRHBuOUM4ZmlzelZ4OWp3am1UVVlCdz09Cg==",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-linux-arm64.rpm"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockVQaWpLcUdMbXdYWE5TdkRPZDNWd2E4Zm9TY0l4NmU0RGk2UTIwUkV2cWhqMGZlN1dqcEgzNlBjQ1RnWDkxVWszazU4VVNxbkxtMEtFeXBIYzNCZlFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDA1CWZpbGU6VXdVUkRQLTAuMi4wLWJldGEuNy1saW51eC1hYXJjaDY0LnJwbQpnRHovVmlwQ0NSa1ozcENUWkd4SDB3Umh4K1JLekFFWksvZHN3UWN3ZzZmMHF1Vm15SDNhenk3Z2w0dmpmTUlaeDJGQTJ6Z3VpcGlRb0ZzWjRGeS9CUT09Cg==",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-linux-arm64.rpm"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockc1OGlIRFluRFZkSVc1UC85ZFJUNmJHVUZlZGdpUnUrY3gzdUREKzRaZ3U5QSs5TmREL3p2MW9aNnlTTzN5TkhyK0s3NUYwbDQ3aXJDVmxTL1ViemdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1MDA1NjU2CWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNS1saW51eC14NjQuQXBwSW1hZ2UKUzE5aUVWK2FvYjc3UDBYRlhiOWgwMzYwOWxTYUYxWGl6blh0UmREZ2J5cVFkQm4xc0FkRithRHpXUmRQbURiMW9VT1p2ZmVsdE5sTUNNUGozQ0RDQWc9PQo=",
-      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.5/UwURDP-update-linux-x64.AppImage"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSXJsUDRqb1dockJodGRzYU9CYjVRZGpsTkhvRTFER1BBYVJUM1JQT1ozSXlETk1pWEwwaEtVbjU3ei96bCt6aUxsNW1Xc1pNd2N5MHJWWG9TTWRxL20rN3Y3Y2J4WUFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkwMDA1CWZpbGU6VXdVUkRQLVNldHVwLTAuMi4wLWJldGEuNy1saW51eC14NjQuQXBwSW1hZ2UKcXBnc2hDNGZmN0w5U0hidFhwOHN0cG9NbWcwNU9LdWZJMEd1UFRmQ3ZsMy9hSzBROWJwVHV0d3pTTlNaS0ovTzJmelE3Z1Z6NlpkZHlnbkZBWkNJREE9PQo=",
+      "url": "https://github.com/MinifyX/UwURDP-Client/releases/download/v0.2.0-beta.7/UwURDP-update-linux-x64.AppImage"
     }
   }
 }

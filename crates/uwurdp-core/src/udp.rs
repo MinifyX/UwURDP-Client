@@ -97,7 +97,6 @@ pub(crate) fn wanted(request: &MultitransportRequestPdu, soft_sync: bool, route:
         && match request.requested_protocol {
             RequestedProtocol::UdpFecL => true,
             RequestedProtocol::UdpFecR => matches!(route, Route::Direct(_)),
-            _ => false,
         }
 }
 

@@ -62,7 +62,8 @@ jobs:
   check:
     name: Check (debug, Apple silicon)
     if: github.event_name == 'pull_request'
-    runs-on: macos-latest
+    # GitHub's Xcode 27 image: App Store Connect wants the current SDK (ITMS-90725, iOS/macOS 27 SDK from April 2027).
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -92,7 +93,8 @@ jobs:
     # Tags and Run workflow: what goes to the store, built from the lockfiles
     # alone, without any cache.
     if: github.event_name != 'pull_request'
-    runs-on: macos-latest
+    # GitHub's Xcode 27 image: App Store Connect wants the current SDK (ITMS-90725, iOS/macOS 27 SDK from April 2027).
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -147,7 +149,8 @@ jobs:
   sign:
     needs: [build, secrets]
     if: needs.secrets.outputs.present == 'true'
-    runs-on: macos-latest
+    # GitHub's Xcode 27 image: App Store Connect wants the current SDK (ITMS-90725, iOS/macOS 27 SDK from April 2027).
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       # Only the script, not the workspace: nothing here installs or builds.

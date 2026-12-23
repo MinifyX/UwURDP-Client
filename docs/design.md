@@ -89,11 +89,12 @@ keeps out of its way.
 ## Nyu
 
 The package's painted Nyu (package `docs/nyu.md`), UwURDP's prop pose is
-`monitor`. The poses are private: `main.tsx` (and the installer's) calls
-`loadNyuPoses('/nyu/')`, and the release builds copy them into
-`apps/*/public/nyu/` with the package's `nyu-assets` action and the secret
-`NYU_TOKEN`. A build without them simply has no Nyu, so does a local
-`pnpm release --build-windows` (it warns).
+`monitor`. The poses live in the public MinifyX/Nyu repo (all rights reserved,
+never committed here): `main.tsx` (and the installer's) calls
+`loadNyuPoses('/nyu/')`, and the CI builds copy them into `apps/*/public/nyu/`
+with the package's `nyu-assets` action (no token, `require: true`, so CI fails
+instead of building without Nyu). A local `pnpm release --build-windows` has no
+Nyu (it warns).
 
 | Scene        | When                                           |
 | ------------ | ---------------------------------------------- |

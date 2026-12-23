@@ -7,7 +7,7 @@
   width: auto;
   height: 120px;
   justify-self: center;
-  margin: -4px 0 -6px;
+  margin: 0;
 }
 
 /* ── Host form ─────────────────────────────────────────── */
@@ -70,7 +70,7 @@
   width: auto;
   height: 104px;
   justify-self: center;
-  margin: -6px 0 -8px;
+  margin: 0;
 }
 
 .sync-choices {

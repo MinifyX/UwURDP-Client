@@ -47,7 +47,7 @@ const QUIET_PULL: Duration = Duration::from_secs(14 * 60);
 pub(crate) enum SyncFailure {
     /// The vault has to be opened first.
     VaultLocked,
-    /// The master password (or the recovery code with it) is wrong.
+    /// The master password is wrong.
     PasswordWrong,
     /// The server couldn't be reached.
     Unreachable {
@@ -376,7 +376,7 @@ fn worker(app: AppHandle) {
 }
 
 /// Run blocking sync work on a worker thread, so the window keeps drawing —
-/// Argon2 and SPAKE2 take a moment, and the network takes longer.
+/// Argon2 takes a moment, and the network takes longer.
 pub(crate) async fn blocking<T: Send + 'static>(
     app: &AppHandle,
     work: impl FnOnce(&AppHandle, &Arc<Store>, &Sync) -> SyncResult<T> + Send + 'static,
@@ -449,11 +449,11 @@ pub(crate) fn sync_status(
     })
 }
 
-/// Whether the vault should be remembered on this device after pairing: only
-/// if it was before. A remembered vault opens for anything running as this
-/// user, so that is a choice the person makes where they can see it — the
-/// vault dialog's checkbox, the next time it asks — never one pairing makes
-/// for them.
+/// Whether the vault should be remembered on this device after a UwULock
+/// sign-in or move: only if it was before. A remembered vault opens for
+/// anything running as this user, so that is a choice the person makes where
+/// they can see it — the vault dialog's checkbox, the next time it asks —
+/// never one a sign-in makes for them.
 pub(crate) fn wants_remembered(store: &Store) -> bool {
     store.vault_is_remembered().unwrap_or(false)
 }

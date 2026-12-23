@@ -171,7 +171,7 @@ function OnUwUSync({
       <div className="setting-row">
         <div className="setting-text">
           <p className="setting-label">{t('Zu UwULock umziehen')}</p>
-          <p className="setting-description" role="status">
+          <p className="setting-description" id="uwusync-move-note">
             {moveServerOff
               ? APP_SYNC_OFF()
               : status.lock.moveStartedMs
@@ -182,6 +182,7 @@ function OnUwUSync({
                 : t(
                     'UwUSync wird nicht mehr weiterentwickelt. Bis du umziehst, synchronisiert dieses Gerät weiter wie bisher. Mit einem Klick ziehen Hosts und Passwörter zu UwULock um, UwURDP prüft die Kopie vorher. Auf diesem Gerät bleibt alles da.',
                   )}
+            {locked && !moveServerOff && <> {t('Zuerst den Tresor entsperren.')}</>}
           </p>
         </div>
         <div className="setting-control">
@@ -205,6 +206,7 @@ function OnUwUSync({
             onClick={() => setMoving(true)}
             disabled={locked || moveServerOff}
             title={moveServerOff ? APP_SYNC_OFF() : undefined}
+            aria-describedby="uwusync-move-note"
             icon={ICONS.export}
           >
             {status.lock.moveStartedMs ? t('Fortsetzen…') : t('Umziehen…')}

@@ -8,7 +8,7 @@
 | **Basis**       | Fork von UwUSSH: Tauri 2 + React + SQLite, RDP über IronRDP                 |
 | **Bundle-ID**   | `app.uwurdp.desktop`                                                        |
 | **Repo**        | [MinifyX/UwURDP-Client](https://github.com/MinifyX/UwURDP-Client) · GPL-3.0 |
-| **Sync-Server** | [UwUSync-Server](https://github.com/MinifyX/UwUSync-Server), unverändert    |
+| **Sync-Server** | UwULock (UwUSync ist eingestellt)                                           |
 | **Maskottchen** | Nyu, diesmal als Monitor auf einem Standfuß                                 |
 | **Plattformen** | Windows zuerst, macOS und Linux aus der CI, später vielleicht mobil         |
 
@@ -101,7 +101,7 @@ macOS und Linux baut die CI, von Hand getestet sind sie noch nicht.
 └──────────────┬────────────────────────────────────────┘
                │ HTTPS (nur Chiffrat)
 ┌──────────────┴────────────────────────────────────────┐
-│  UwUSync-Server (selbst gehostet, unverändert)        │
+│  UwULock-Server (selbst gehostet)                     │
 └───────────────────────────────────────────────────────┘
 ```
 

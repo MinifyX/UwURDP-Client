@@ -28,7 +28,7 @@ it.
 | This Mac's name for sync | `scutil --get ComputerName`                                            | `NSHost.localizedName` (runs no other program)                                                |
 | App data                 | `~/Library/Application Support/app.uwurdp.desktop`                     | `~/Library/Containers/app.uwurdp.desktop/Data/Library/Application Support/app.uwurdp.desktop` |
 
-Everything else is the same code: connecting, the vault, sync with UwUSync and
+Everything else is the same code: connecting, the vault, sync with
 UwULock, `uwurdp://` links, the clipboard with files in both directions, audio.
 
 ### What the page asks: `build_info`
@@ -56,7 +56,7 @@ break. `h264_status` reports `unsupported` there.
 | Entitlement                      | Why                                                                                                                                                                             |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app-sandbox`                    | Required for the store.                                                                                                                                                         |
-| `network.client`                 | RDP and RD Gateway connections to the user's hosts; sync with the user's UwUSync or UwULock server.                                                                             |
+| `network.client`                 | RDP and RD Gateway connections to the user's hosts; sync with the user's UwULock server.                                                                                        |
 | `network.server`                 | The loopback WebSocket on `127.0.0.1` that carries frames and input between the app and its own window (`frames.rs`). It takes only the page's connection, with a random token. |
 | `files.user-selected.read-write` | Folders shared with a remote desktop (the server may write into them), `.rdp`/`.rdg` imports, `.uwurdp` export and import, files dropped on a desktop.                          |
 | `files.bookmarks.app-scope`      | Security-scoped bookmarks, so a shared folder still works after a restart.                                                                                                      |
@@ -247,8 +247,8 @@ law; nothing here is legal advice.
 > RD Gateway. It has no account of its own and no in-app purchases; it
 > collects no data. Saved passwords are kept in an encrypted vault on the Mac
 > (master password, Argon2id, XChaCha20-Poly1305). Optionally, hosts and the
-> vault sync between the user's devices through a server the user runs
-> (UwUSync) or their UwULock password manager; that sync is end-to-end
+> vault sync between the user's devices through their UwULock password
+> manager; that sync is end-to-end
 > encrypted. To try it you need an RDP server; we can provide a test host on
 > request.
 >
@@ -298,7 +298,7 @@ TestFlight or a locally signed build:
 - the vault stays open across a restart (device key in the login keychain from
   a sandboxed app);
 - `uwurdp://connect/<id>` from Safari, cold and while running;
-- sync with UwUSync and sign-in to UwULock;
+- sign-in to UwULock and sync through it;
 - no update or H.264 setting anywhere, no setup texts.
 
 ## What stays open

@@ -182,5 +182,7 @@
   "Nur auf diesem Gerät. UwU Sans ist die Schrift aller UwU-Apps.": "Only on this device. UwU Sans is the font of every UwU app.",
   "Remotedesktop 0123 Il1 O0": "Remote desktop 0123 Il1 O0",
   "Einen Server aufsetzen: siehe github.com/MinifyX/UwULock-Server.": "Setting up a server: see github.com/MinifyX/UwULock-Server.",
-  "UwUSync wird nicht mehr weiterentwickelt. Bis du umziehst, synchronisiert dieses Gerät weiter wie bisher. Mit einem Klick ziehen Hosts und Passwörter zu UwULock um, UwURDP prüft die Kopie vorher. Auf diesem Gerät bleibt alles da.": "UwUSync is no longer being developed. Until you move, this device keeps syncing as before. One click moves hosts and passwords to UwULock, and UwURDP checks the copy first. Everything stays on this device."
+  "UwUSync wird nicht mehr weiterentwickelt. Bis du umziehst, synchronisiert dieses Gerät weiter wie bisher. Mit einem Klick ziehen Hosts und Passwörter zu UwULock um, UwURDP prüft die Kopie vorher. Auf diesem Gerät bleibt alles da.": "UwUSync is no longer being developed. Until you move, this device keeps syncing as before. One click moves hosts and passwords to UwULock, and UwURDP checks the copy first. Everything stays on this device.",
+  "UwUSync nicht mehr erreichbar? Trennen, dann bei UwULock anmelden – Hosts und Passwörter bleiben auf dem Gerät.": "UwUSync no longer reachable? Disconnect, then sign in to UwULock – hosts and passwords stay on this device.",
+  "Zuerst den Tresor entsperren.": "Unlock the vault first."
 }

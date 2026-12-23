@@ -77,6 +77,7 @@ export function LockSignInForm({
   const [mailed, setMailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
   const [differences, setDifferences] = useState<Difference[] | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   // The account's space is another than the one this device used: asked
@@ -103,6 +104,7 @@ export function LockSignInForm({
     if (!ready) return;
     setBusy(true);
     setError(null);
+    setUnreachable(false);
     setDifferences(null);
     const twoFactor =
       methods && chosen ? { provider: chosen.provider, code: code.trim(), remember } : null;
@@ -138,6 +140,7 @@ export function LockSignInForm({
         return;
       }
       if (failure.kind === 'move-check') setDifferences(failure.differences);
+      setUnreachable(failure.kind === 'unreachable');
       setError(failureText(failure));
       // A code is used up by trying it; the password stays for the next try.
       setCode('');
@@ -318,6 +321,14 @@ export function LockSignInForm({
         <p className="field-error" role="alert">
           {error}
           {differences && differences.length > 0 && <> {differencesText(differences)}</>}
+          {unreachable && mode === 'move' && (
+            <>
+              {' '}
+              {t(
+                'UwUSync nicht mehr erreichbar? Trennen, dann bei UwULock anmelden – Hosts und Passwörter bleiben auf dem Gerät.',
+              )}
+            </>
+          )}
         </p>
       )}
       {appSyncOff && !error && (

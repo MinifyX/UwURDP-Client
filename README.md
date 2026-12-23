@@ -183,7 +183,7 @@ a server at all, "local only" is a first-class choice, not a downgrade.
 | `crates/uwurdp-import` | RDCMan `.rdg` and `RDCMan.settings`, mstsc `.rdp`, DPAPI               |
 | `crates/uwurdp-store`  | SQLite: hosts, groups, logins, trusted certificates, export files      |
 | `crates/uwurdp-vault`  | Key derivation, record encryption                                      |
-| `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, pairing                          |
+| `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, UwULock                          |
 | `crates/uwurdp-proto`  | Shared types between client and server                                 |
 | `brand/`               | Nyu: the UwURDP icon, symbol, mono symbol                              |
 | `docs/`                | Vision, architecture, design, roadmap, install guide                   |

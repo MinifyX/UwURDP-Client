@@ -74,4 +74,91 @@ mod tests {
         ));
         assert!(matches!(account_key(&store, unprotect), Ok(None)));
     }
+
+    /// A device still paired with UwUSync signs in with the key it kept, and
+    /// the token opens the device list — the move reads through exactly this.
+    #[test]
+    fn a_paired_device_signs_in_with_the_key_it_kept() {
+        use base64::Engine;
+        use ed25519_dalek::{Signature, SigningKey, Verifier};
+        let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+
+        let (account_id, device_id) = (uuid::Uuid::now_v7(), uuid::Uuid::now_v7());
+        let seed = [7u8; 32];
+        let public = SigningKey::from_bytes(&seed).verifying_key();
+        let fake = tiny_http::Server::http("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", fake.server_addr().to_ip().unwrap());
+        let serve = std::thread::spawn(move || {
+            let challenge = [42u8; 32];
+            let answer = |request: tiny_http::Request, status: u16, body: serde_json::Value| {
+                request
+                    .respond(
+                        tiny_http::Response::from_string(body.to_string())
+                            .with_status_code(status)
+                            .with_header(
+                                "content-type: application/json"
+                                    .parse::<tiny_http::Header>()
+                                    .unwrap(),
+                            ),
+                    )
+                    .unwrap();
+            };
+            let request = fake.recv().unwrap();
+            assert_eq!(request.url(), "/v1/session/challenge");
+            answer(
+                request,
+                200,
+                serde_json::json!({ "challenge": b64.encode(challenge) }),
+            );
+
+            let mut request = fake.recv().unwrap();
+            assert_eq!(request.url(), "/v1/session");
+            let mut body = String::new();
+            request.as_reader().read_to_string(&mut body).unwrap();
+            let body: serde_json::Value = serde_json::from_str(&body).unwrap();
+            let signature = b64.decode(body["signature"].as_str().unwrap()).unwrap();
+            let material = uwurdp_proto::api::session_material(account_id, device_id, &challenge);
+            let signed = public
+                .verify(&material, &Signature::from_slice(&signature).unwrap())
+                .is_ok();
+            answer(
+                request,
+                if signed { 200 } else { 401 },
+                serde_json::json!({ "accountId": account_id, "token": "t0k", "expiresMs": u64::MAX }),
+            );
+
+            let request = fake.recv().unwrap();
+            assert_eq!(request.url(), "/v1/devices");
+            let bearer = request
+                .headers()
+                .iter()
+                .any(|h| h.field.equiv("authorization") && h.value.as_str() == "Bearer t0k");
+            answer(
+                request,
+                if bearer { 200 } else { 401 },
+                serde_json::json!([]),
+            );
+        });
+
+        let store = Store::open_in_memory().unwrap();
+        let kept = AccountKey::generate();
+        let enrolment = uwurdp_store::Enrolment {
+            server_url: url,
+            account_id,
+            device_id,
+            tls_fingerprint: None,
+        };
+        store
+            .save_enrolment(&enrolment, &seed, Some(&kept), |bytes| Ok(bytes.to_vec()))
+            .unwrap();
+        let unprotect = |bytes: &[u8]| Ok(zeroize::Zeroizing::new(bytes.to_vec()));
+
+        let server = reconnect(&store, unprotect).unwrap();
+        assert!(server.devices().unwrap().is_empty());
+        serve.join().unwrap();
+        assert_eq!(
+            account_key(&store, unprotect).unwrap().unwrap().as_bytes(),
+            kept.as_bytes()
+        );
+    }
 }

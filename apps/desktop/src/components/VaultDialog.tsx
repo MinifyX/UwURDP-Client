@@ -1,10 +1,9 @@
-import { Button, Toggle } from '@uwusuite/design';
+import { Button, NyuScene, Toggle } from '@uwusuite/design';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import { systemName } from '../lib/platform';
 import { createVault, repairVault, unlockVault, vaultState } from '../lib/session';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 
 type Props = {
   /** Why the vault is needed right now, in one sentence. */

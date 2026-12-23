@@ -1,8 +1,7 @@
-import { Button } from '@uwusuite/design';
+import { Button, NyuScene } from '@uwusuite/design';
 import { useState } from 'react';
 import { language, t, useLanguage } from '../lib/i18n';
 import type { UpdateInfo } from '../lib/session';
-import { Nyu } from './nyu/Nyu';
 
 /** Release notes are JSON with `de` and `en` when written for UwURDP, otherwise plain text. */
 export function notesFor(notes: string | null | undefined): string {
@@ -36,7 +35,7 @@ export function UpdateHint({ update, openConnections, onLater, onRestart }: Prop
   return (
     <aside className="update-hint" aria-live="polite">
       <div className="update-hint-head">
-        <Nyu size={40} mood="sparkle" title="Nyu" />
+        <NyuScene name="sparkle" size={40} />
         <div>
           <p className="update-hint-title">{t('Ein Update ist bereit ✧')}</p>
           <p className="update-hint-meta">

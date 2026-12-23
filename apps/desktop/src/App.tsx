@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Button, IconButton, ICONS, revealFrom } from '@uwusuite/design';
+import { Button, IconButton, ICONS, NyuScene, revealFrom } from '@uwusuite/design';
 import { hideWindowOnClose, onMacQuit, setMacMenu } from '@uwusuite/design/tauri';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CertificateChanged, LoginPrompt, TrustCertificate } from './components/ConnectDialogs';
@@ -10,7 +10,6 @@ import { HostForm } from './components/HostForm';
 import { HostList } from './components/HostList';
 import { ImportDialog } from './components/ImportDialog';
 import { Modal } from './components/Modal';
-import { NyuScene } from './components/nyu/scenes';
 import { Overview, type OverviewEntry } from './components/Overview';
 import { RdpView } from './components/RdpView';
 import { SettingsDialog, type SettingsSection } from './components/SettingsDialog';
@@ -1435,13 +1434,12 @@ export function App() {
                     tab.status === 'connecting' &&
                     !dialogs.some((d) => d.tabId === tab.id) && (
                       <div className="pane-overlay" aria-live="polite">
-                        <NyuScene name="connecting" className="pane-scene" />
+                        <NyuScene name="connecting" motion="bob" className="pane-scene" />
                         <p>{t('Verbinde mit {name}…', { name: tab.host.name })}</p>
                       </div>
                     )}
                   {tab.kind === 'rdp' && tab.status === 'failed' && (
                     <div className="pane-overlay" data-tone="failed">
-                      <NyuScene name="loadError" className="pane-scene" />
                       <p>{t('Nicht verbunden.')}</p>
                       <Button
                         variant="primary"

@@ -182,6 +182,12 @@ const key = signingKey();
 if (build) {
   if (process.platform !== 'win32') fail('Building the Windows setup needs Windows.');
   console.log('\n▸ Building the Windows setup');
+  // Only CI fetches the painted Nyu (nyu-assets action); a local build ships without it.
+  for (const app of ['desktop', 'setup']) {
+    if (!existsSync(join(root, 'apps', app, 'public', 'nyu', 'uwu.json'))) {
+      console.warn(`  ! apps/${app}/public/nyu/ is empty: this setup has no Nyu.`);
+    }
+  }
   // Without the key: the build runs third-party build scripts.
   const env = { ...process.env };
   delete env.TAURI_SIGNING_PRIVATE_KEY;

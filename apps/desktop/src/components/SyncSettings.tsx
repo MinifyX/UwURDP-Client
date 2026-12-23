@@ -1,4 +1,4 @@
-import { Button, Icon, ICONS } from '@uwusuite/design';
+import { Button, Icon, ICONS, NyuScene } from '@uwusuite/design';
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
@@ -11,7 +11,6 @@ import {
   type SyncStatus,
 } from '../lib/sync';
 import { LockOverview, LockSignInForm, MoveDone } from './LockSync';
-import { NyuScene } from './nyu/scenes';
 import {
   ago,
   APP_SYNC_OFF,

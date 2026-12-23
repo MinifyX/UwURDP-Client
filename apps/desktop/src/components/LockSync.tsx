@@ -1,4 +1,4 @@
-import { Button, ICONS, Toggle } from '@uwusuite/design';
+import { Button, ICONS, NyuScene, Toggle } from '@uwusuite/design';
 import { useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import {
@@ -15,7 +15,6 @@ import {
   type SyncStatus,
   type TwoFactorMethod,
 } from '../lib/sync';
-import { NyuScene } from './nyu/scenes';
 import {
   ago,
   APP_SYNC_OFF,

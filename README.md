@@ -174,23 +174,23 @@ a server at all, "local only" is a first-class choice, not a downgrade.
 
 ## Project layout
 
-| Path                   | What lives there                                                          |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `apps/desktop`         | The Tauri 2 app (React UI + Rust shell)                                   |
-| `apps/desktop/e2e`     | End-to-end run of the real app against a toy RDP server                   |
-| `apps/setup`           | The installer, updater and uninstaller, for all three systems             |
-| `crates/uwurdp-core`   | Session engine: IronRDP, certificates, frames, input, clipboard, sound    |
-| `crates/uwurdp-import` | RDCMan `.rdg` and `RDCMan.settings`, mstsc `.rdp`, DPAPI                  |
-| `crates/uwurdp-store`  | SQLite: hosts, groups, logins, trusted certificates, export files         |
-| `crates/uwurdp-vault`  | Key derivation, record encryption                                         |
-| `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, pairing                             |
-| `crates/uwurdp-proto`  | Shared types between client and server                                    |
-| `brand/`               | Nyu: the UwURDP icon, symbol, mono symbol                                 |
-| `docs/`                | Vision, architecture, design, roadmap, install guide                      |
-| `release-notes/`       | What's new, per version                                                   |
-| `scripts/`             | Building the setup, releasing                                             |
-| `packaging/aur`        | The Arch package `uwurdp-bin` (AUR and the pacman repository)             |
-| `packaging/pacman`     | The pacman repository's signing key (`.github/workflows/pacman.yml`)      |
+| Path                   | What lives there                                                       |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `apps/desktop`         | The Tauri 2 app (React UI + Rust shell)                                |
+| `apps/desktop/e2e`     | End-to-end run of the real app against a toy RDP server                |
+| `apps/setup`           | The installer, updater and uninstaller, for all three systems          |
+| `crates/uwurdp-core`   | Session engine: IronRDP, certificates, frames, input, clipboard, sound |
+| `crates/uwurdp-import` | RDCMan `.rdg` and `RDCMan.settings`, mstsc `.rdp`, DPAPI               |
+| `crates/uwurdp-store`  | SQLite: hosts, groups, logins, trusted certificates, export files      |
+| `crates/uwurdp-vault`  | Key derivation, record encryption                                      |
+| `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, pairing                          |
+| `crates/uwurdp-proto`  | Shared types between client and server                                 |
+| `brand/`               | Nyu: the UwURDP icon, symbol, mono symbol                              |
+| `docs/`                | Vision, architecture, design, roadmap, install guide                   |
+| `release-notes/`       | What's new, per version                                                |
+| `scripts/`             | Building the setup, releasing                                          |
+| `packaging/aur`        | The Arch package `uwurdp-bin` (AUR and the pacman repository)          |
+| `packaging/pacman`     | The pacman repository's signing key (`.github/workflows/pacman.yml`)   |
 
 ## Development
 

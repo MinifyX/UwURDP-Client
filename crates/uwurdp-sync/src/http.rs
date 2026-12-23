@@ -37,8 +37,6 @@ use uwurdp_proto::{
 /// How long a request may take. Generous, because the other end may be a NAS
 /// with a spinning disk on the other side of a VPN.
 const TIMEOUT: Duration = Duration::from_secs(30);
-/// Reading pairing messages holds the request open on purpose.
-const WAIT_TIMEOUT: Duration = Duration::from_secs(60);
 /// The most a page of records can weigh: a full batch in base64 inside JSON,
 /// with room to spare. A server that sends more is not sending records.
 const MAX_PAGE_BYTES: u64 = (MAX_BATCH_BYTES as u64) * 2 + (1 << 20);
@@ -269,14 +267,6 @@ fn read_limited(response: Response, limit: u64) -> Result<Vec<u8>, TransportErro
     Ok(body)
 }
 
-/// A request with the claim on side `b` of a pairing, when there is one.
-fn claimed(request: RequestBuilder, claim: Option<&str>) -> RequestBuilder {
-    match claim {
-        Some(claim) => request.header(PAIR_CLAIM_HEADER, claim),
-        None => request,
-    }
-}
-
 impl Transport for Server {
     fn pull(&self, since: SyncCursor, limit: usize) -> Result<PullResponse, TransportError> {
         let limit = limit.min(MAX_BATCH);
@@ -357,14 +347,6 @@ fn check(response: Response) -> Result<Response, TransportError> {
 }
 
 /// The base64 both halves use: URL-safe, no padding.
-pub fn encode_base64(bytes: impl AsRef<[u8]>) -> String {
-    encode(bytes.as_ref())
-}
-
-pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
-    decode(text)
-}
-
 fn encode(bytes: &[u8]) -> String {
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use base64::Engine;

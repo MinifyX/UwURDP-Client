@@ -154,4 +154,3 @@ export const lockMove = (
 export const lockLeaveUwusync = (revoke: boolean) => invoke<void>('lock_leave_uwusync', { revoke });
 export const lockForgetMove = () => invoke<void>('lock_forget_move');
 export const lockSignOut = (password: string) => invoke<void>('lock_sign_out', { password });
-

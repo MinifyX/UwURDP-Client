@@ -1,7 +1,6 @@
-//! The same code against a real UwULock Server — and, for the move, a real
-//! UwUSync Server — instead of [`super::fake`]: what the fake cannot promise
+//! The same code against a real UwULock Server instead of [`super::fake`]: what the fake cannot promise
 //! is that it says what the server says. Opt-in, and not in CI:
-//! `scripts/lock-live.sh` starts both servers on free ports of this machine,
+//! `scripts/lock-live.sh` starts the server on a free port of this machine,
 //! makes the accounts these tests use, and runs them.
 //!
 //! What they read from the environment:
@@ -11,7 +10,6 @@
 //!   trusts it in test builds only);
 //! - `UWULOCK_TEST_PASSWORD`: the master password of every account, which is
 //!   `<test>@example.com` for the test's own name;
-//! - `UWUSYNC_TEST_SETUP`: a setup code of the UwUSync Server, for the move.
 //!
 //! Every test has an account of its own, so they run side by side.
 
@@ -985,62 +983,4 @@ fn the_channel_hears_its_space_only_and_ends_when_the_device_is_removed() {
         runner.join().unwrap(),
         live::Ended::Logout("deviceRemoved".into())
     );
-}
-
-// ── The move ────────────────────────────────────────────────────────────────
-
-#[test]
-#[ignore = "needs a running UwULock Server: UWULOCK_TEST_SERVER=… (scripts/lock-live.sh)"]
-fn the_move_from_a_real_uwusync_server() {
-    let setup = crate::parse_setup(&var("UWUSYNC_TEST_SETUP")).expect("a setup code");
-    // A device on UwUSync, with something in it.
-    let store = Store::open_in_memory().unwrap();
-    let (uwusync, paired) =
-        crate::create_account(&store, &setup, b"uwusync password", "live test", |bytes| {
-            Ok(bytes.to_vec())
-        })
-        .unwrap();
-    let mut host = draft("prox-1", "192.0.2.10");
-    host.password = PasswordChange::Set {
-        value: SecretText::from(Zeroizing::new("hunter2".to_string())),
-    };
-    store.save_host(host).unwrap();
-    store.save_host(draft("nas", "192.0.2.20")).unwrap();
-    let gone = store.save_host(draft("old", "192.0.2.30")).unwrap();
-    store.delete_host(gone.id).unwrap();
-    let first = sync_once(&store, &uwusync).unwrap();
-    assert!(first.complete && first.pushed >= 5, "{first:?}");
-
-    let signed = signed_in("move");
-    let report = copy_to_lock(&store, &uwusync, &signed.lock, &signed.space).unwrap();
-    assert_eq!(report.read, report.copied, "{report:?}");
-    assert_eq!(report.unreadable, 0);
-    assert!(report.copied >= 5, "{report:?}");
-    let again = copy_to_lock(&store, &uwusync, &signed.lock, &signed.space).unwrap();
-    assert_eq!((again.copied, again.already_there), (0, report.copied));
-
-    join(&store, &signed, Joining::Moved);
-    let there = sync_once(&store, &signed.lock).unwrap();
-    assert!(there.complete, "{there:?}");
-    assert_eq!((there.conflicts, there.apply.applied), (0, 0), "{there:?}");
-
-    // A device that only ever knew UwULock has it all.
-    let other = Store::open_in_memory().unwrap();
-    let lock = joined("move", &other);
-    sync_once(&other, &lock).unwrap();
-    assert_eq!(names(&other), vec!["nas", "prox-1"]);
-    let prox = other
-        .list_hosts()
-        .unwrap()
-        .into_iter()
-        .find(|h| h.name == "prox-1")
-        .unwrap();
-    assert_eq!(&**other.reveal_host_password(prox.id).unwrap(), b"hunter2");
-
-    // The last device on UwUSync cannot leave it (the app says so instead
-    // of offering it).
-    let devices = uwusync.devices().unwrap();
-    assert_eq!(devices.len(), 1);
-    assert_eq!(devices[0].id, paired.device_id);
-    assert!(uwusync.revoke(paired.device_id, None).is_err());
 }

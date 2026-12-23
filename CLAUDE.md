@@ -1,10 +1,10 @@
 # UwURDP-Client
 
-Tauri-RDP-Client (RDCMan-Dichte) auf IronRDP mit eigenem Sync (UwUSync/UwULock). Version siehe `package.json`.
+Tauri-RDP-Client (RDCMan-Dichte) auf IronRDP mit Sync über UwULock (UwUSync eingestellt, nur noch Umzug). Version siehe `package.json`.
 
 ## Layout
 
-- `crates/uwurdp-core` RDP-Engine (Verbindung, Frames, Clipboard, Config) · `-proto` · `-import` (RDCMan u. a.) · `-store` · `-sync` (UwUSync/UwULock) · `-vault` (Schlüsselableitung, Record-Verschlüsselung)
+- `crates/uwurdp-core` RDP-Engine (Verbindung, Frames, Clipboard, Config) · `-proto` · `-import` (RDCMan u. a.) · `-store` · `-sync` (UwULock; UwUSync-Transport nur für den Umzug) · `-vault` (Schlüsselableitung, Record-Verschlüsselung)
 - `apps/desktop` Haupt-App (Vite/React + `src-tauri`) · `apps/setup` Windows-Setup-UI
 - `vendor/` gepatchte Fremd-Crates (ironrdp-graphics, ironrdp-pdu), `brand/`, `packaging/aur`, `packaging/pacman`, `release-notes/`
 
@@ -12,7 +12,7 @@ Tauri-RDP-Client (RDCMan-Dichte) auf IronRDP mit eigenem Sync (UwUSync/UwULock).
 
 - `pnpm test` läuft nur `apps/desktop` (`node --test test/*.test.mjs`); `pnpm lint` = Prettier + `scripts/check-i18n.mjs`.
 - `node apps/desktop/e2e/run.mjs`: End-to-End lokal mit Spielzeug-RDP-Server (`crates/uwurdp-core/examples/dev_rdpd.rs`); braucht Desktop-Session, nicht in CI.
-- `scripts/lock-live.sh`: Sync-Tests gegen echten UwULock-/UwUSync-Server (`UWULOCK_REPO=…`), `#[ignore]`, nicht in CI.
+- `scripts/lock-live.sh`: Sync-Tests gegen echten UwULock-Server (`UWULOCK_REPO=…`), `#[ignore]`, nicht in CI.
 
 ## Fallen
 

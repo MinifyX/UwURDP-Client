@@ -80,6 +80,9 @@ Done, in 0.1.0-beta.1:
   stay at their coarse first pass; the log counts failed updates per codec.
 - **The installer with Nyu** and signed updates on Windows (x64 and ARM),
   macOS and Linux.
+- **UwUSync is discontinued.** Sync is UwULock only: no new UwUSync accounts,
+  pairing or devices. A device still on UwUSync keeps syncing there, sees a
+  calm notice in Settings → Sync and moves over with the one-click move.
 
 Next, roughly in this order:
 

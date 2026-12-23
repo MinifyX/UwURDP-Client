@@ -135,12 +135,10 @@ only your user can read, which protects less against someone with your disk.
   the keyboard back, **Ctrl+Alt+PgUp/PgDn** switch tabs. The rest are under
   Settings → Sessions.
 - **Ctrl+Shift+O** opens the overview: every open desktop at a glance.
-- **Several computers?** Settings → Sync connects a
-  [UwUSync server](https://github.com/MinifyX/UwUSync-Server) of your own and
-  keeps hosts, logins, passwords and trusted certificates the same everywhere,
-  end-to-end encrypted. Already running one for UwUSSH? Give UwURDP its own
-  account: `docker compose exec uwusync uwusync-server invite` prints a new
-  setup code.
+- **Several computers?** Settings → Sync signs in with your
+  [UwULock](https://github.com/MinifyX/UwULock-Server) account and keeps hosts,
+  logins, passwords and trusted certificates the same everywhere, end-to-end
+  encrypted.
 
 ## Updates
 
@@ -342,12 +340,10 @@ gegen jemanden mit deiner Festplatte.
   übrigen stehen unter Einstellungen → Sitzungen.
 - **Strg+Umschalt+O** öffnet die Übersicht: alle offenen Desktops auf
   einen Blick.
-- **Mehrere Rechner?** Einstellungen → Sync verbindet einen eigenen
-  [UwUSync-Server](https://github.com/MinifyX/UwUSync-Server) und hält Hosts,
+- **Mehrere Rechner?** Einstellungen → Sync meldet sich mit deinem
+  [UwULock](https://github.com/MinifyX/UwULock-Server)-Konto an und hält Hosts,
   Anmeldungen, Passwörter und vertraute Zertifikate überall gleich,
-  Ende-zu-Ende-verschlüsselt. Läuft schon einer für UwUSSH? Gib UwURDP ein
-  eigenes Konto: `docker compose exec uwusync uwusync-server invite` gibt einen
-  neuen Einrichtungscode aus.
+  Ende-zu-Ende-verschlüsselt.
 
 ## Updates
 

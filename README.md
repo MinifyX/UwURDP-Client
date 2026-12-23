@@ -43,8 +43,8 @@ my own, the way I want it, with a sync server that runs on my own box.
 
 UwURDP is a fork of my SSH client [UwUSSH](https://github.com/MinifyX/UwUSSH-Client):
 same vault, same sync, same installer, same cat — with an RDP engine where the
-terminal used to be. It syncs through the same
-[UwUSync server](https://github.com/MinifyX/UwUSync-Server).
+terminal used to be. It syncs through your
+[UwULock](https://github.com/MinifyX/UwULock-Server) account.
 
 ## What it is
 
@@ -98,12 +98,10 @@ density with a calmer face and a sync server that is yours.
 >   the files RDCMan had open) and from `.rdp` files, and an export of
 >   everything into one `.uwurdp` file, sealed with a password when it carries
 >   passwords.
-> - **Sync** through a [UwUSync server](https://github.com/MinifyX/UwUSync-Server)
->   of your own: hosts, logins, passwords and trusted certificates end-to-end
->   encrypted, a recovery kit shown once, a new device paired by three words.
->   Or through your [UwULock](https://github.com/MinifyX/UwULock-Server)
->   account, in the same place as your passwords, with changes arriving live —
->   and a one-click move from UwUSync to UwULock.
+> - **Sync** through your [UwULock](https://github.com/MinifyX/UwULock-Server)
+>   account: hosts, logins, passwords and trusted certificates end-to-end
+>   encrypted, in the same place as your passwords, with changes arriving live.
+>   A device still on UwUSync (discontinued) moves over in one click.
 >
 > **What doesn't, yet.** RD Gateway (the settings are kept and imported, but
 > connecting through one says "not supported yet"), the console/admin session,
@@ -136,16 +134,17 @@ goes wrong. [Auf Deutsch](docs/install.md#uwurdp-installieren).
 ## Syncing through UwULock
 
 Already using [UwULock](https://github.com/MinifyX/UwULock-Server), the
-Bitwarden-compatible password manager of the UwU suite? Then UwURDP can sync
-through it instead of a UwUSync server: **Settings → Sync → UwULock → Sign in
-with UwULock**, with the server's address, your email and master password, and
+Bitwarden-compatible password manager of the UwU suite? Then UwURDP syncs
+through it: **Settings → Sync → Sign in with UwULock**, with the server's address, your email and master password, and
 the two-step code if your account has one. Every device signs in the same way.
 Your hosts live in their own space of your account, encrypted with a key only
 your devices have (the server holds it wrapped under your account's keys), and
 the server tells UwURDP at once when another device changed something. From
 then on, your UwULock master password also opens the vault in UwURDP.
 
-On UwUSync already? **Settings → Sync → Move to UwULock** copies everything to
+Still on UwUSync? It is discontinued, and UwURDP no longer sets it up. A device
+that still has it keeps syncing there and shows a notice under Settings → Sync:
+**Move to UwULock** copies everything to
 your UwULock account, checks the copy, and only then switches the device —
 UwUSync keeps its data untouched, and the move can simply be run again if it
 stopped halfway. Afterwards UwURDP offers to remove the device from UwUSync;
@@ -169,45 +168,29 @@ scheme; the portable Linux folder doesn't.
 
 ## The sync server
 
-UwURDP doesn't have a server of its own. It speaks the wire protocol of
-[UwUSync-Server](https://github.com/MinifyX/UwUSync-Server) unchanged: one Rust
-binary, one Docker image, one SQLite file, its own TLS certificate whose
-fingerprint each device pins. Already running one for UwUSSH? Give UwURDP an
-account of its own on it:
-
-```bash
-docker compose exec uwusync uwusync-server invite
-```
-
-That prints a new `uwu1_…` setup code. Paste it into **Settings → Sync →
-Connect a server**, and UwURDP shows the recovery kit once. Another device
-joins with the code **Add a device** shows — three words over SPAKE2, the
-master password typed on each device and never sent.
-
-The server only ever holds ciphertext, and without the account key from the
-recovery kit even its copy of the wrapped vault key is worth nothing. And if
-you'd rather not run a server at all, "local only" is a first-class choice,
-not a downgrade.
+UwURDP doesn't have a server of its own: it syncs through your UwULock account
+(see above). The server only ever holds ciphertext. And if you'd rather not run
+a server at all, "local only" is a first-class choice, not a downgrade.
 
 ## Project layout
 
-| Path                   | What lives there                                                          |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `apps/desktop`         | The Tauri 2 app (React UI + Rust shell)                                   |
-| `apps/desktop/e2e`     | End-to-end run of the real app against a toy RDP server and a sync server |
-| `apps/setup`           | The installer, updater and uninstaller, for all three systems             |
-| `crates/uwurdp-core`   | Session engine: IronRDP, certificates, frames, input, clipboard, sound    |
-| `crates/uwurdp-import` | RDCMan `.rdg` and `RDCMan.settings`, mstsc `.rdp`, DPAPI                  |
-| `crates/uwurdp-store`  | SQLite: hosts, groups, logins, trusted certificates, export files         |
-| `crates/uwurdp-vault`  | Key derivation, record encryption                                         |
-| `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, pairing                             |
-| `crates/uwurdp-proto`  | Shared types between client and server                                    |
-| `brand/`               | The UwURDP app and taskbar icons (stickers from UwUSuite-Design)          |
-| `docs/`                | Vision, architecture, design, roadmap, install guide                      |
-| `release-notes/`       | What's new, per version                                                   |
-| `scripts/`             | Building the setup, releasing                                             |
-| `packaging/aur`        | The Arch package `uwurdp-bin` (AUR and the pacman repository)             |
-| `packaging/pacman`     | The pacman repository's signing key (`.github/workflows/pacman.yml`)      |
+| Path                   | What lives there                                                       |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `apps/desktop`         | The Tauri 2 app (React UI + Rust shell)                                |
+| `apps/desktop/e2e`     | End-to-end run of the real app against a toy RDP server                |
+| `apps/setup`           | The installer, updater and uninstaller, for all three systems          |
+| `crates/uwurdp-core`   | Session engine: IronRDP, certificates, frames, input, clipboard, sound |
+| `crates/uwurdp-import` | RDCMan `.rdg` and `RDCMan.settings`, mstsc `.rdp`, DPAPI               |
+| `crates/uwurdp-store`  | SQLite: hosts, groups, logins, trusted certificates, export files      |
+| `crates/uwurdp-vault`  | Key derivation, record encryption                                      |
+| `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, UwULock                          |
+| `crates/uwurdp-proto`  | Shared types between client and server                                 |
+| `brand/`               | The UwURDP app and taskbar icons (stickers from UwUSuite-Design)       |
+| `docs/`                | Vision, architecture, design, roadmap, install guide                   |
+| `release-notes/`       | What's new, per version                                                |
+| `scripts/`             | Building the setup, releasing                                          |
+| `packaging/aur`        | The Arch package `uwurdp-bin` (AUR and the pacman repository)          |
+| `packaging/pacman`     | The pacman repository's signing key (`.github/workflows/pacman.yml`)   |
 
 ## Development
 
@@ -240,7 +223,7 @@ Checks:
 ```bash
 pnpm typecheck && pnpm lint
 cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
-node apps/desktop/e2e/run.mjs     # end to end, Windows (phase E needs ../UwUSync-Server built)
+node apps/desktop/e2e/run.mjs     # end to end, Windows
 ```
 
 The installer, with the app packed inside:

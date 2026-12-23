@@ -21,7 +21,7 @@ story.
 | Sound     | `cpal`                                  | Plays the server's PCM on WASAPI, CoreAudio and ALSA.                                        |
 | Store     | `rusqlite` with WAL                     | One file, offline-first, trivial to back up.                                                 |
 | Crypto    | `argon2`, `chacha20poly1305`, `zeroize` | Established RustCrypto crates. Nothing home-made.                                            |
-| Sync      | the UwUSync server, unchanged           | One server for both apps; UwURDP speaks its protocol as it is.                               |
+| Sync      | UwULock (UwUSync discontinued)          | The password manager's server; UwURDP stores its records there.                              |
 
 ## The pieces
 
@@ -32,7 +32,7 @@ crates/uwurdp-core    RDP engine on IronRDP — knows nothing about Tauri
 crates/uwurdp-import  RDCMan .rdg + RDCMan.settings, mstsc .rdp, DPAPI
 crates/uwurdp-store   SQLite: hosts, groups, logins, certificates, export
 crates/uwurdp-vault   Argon2id, key wrapping, record encryption
-crates/uwurdp-sync    sync client: outbox, merging, pairing, pinning
+crates/uwurdp-sync    sync client: outbox, merging, UwULock, pinning
 crates/uwurdp-proto   payloads and wire types shared with the server
 ```
 
@@ -509,6 +509,13 @@ own in the **Keychain** (macOS) or the **Secret Service** (GNOME Keyring,
 KWallet); without a Secret Service, in a file only the user can read.
 
 ## Sync and the shared server
+
+> **UwUSync is discontinued** (December 2026). New devices sync through UwULock
+> only (below); creating UwUSync accounts, pairing and the device list are gone.
+> A device still paired with UwUSync keeps syncing there, gets a notice in
+> Settings → Sync, and moves with the one-click move, which is why the UwUSync
+> transport (`http`, `pin`, `flow::reconnect`) is still in `uwurdp-sync`. What
+> follows describes how UwUSync worked.
 
 UwURDP has no server of its own. It speaks the wire protocol of
 [UwUSync-Server](https://github.com/MinifyX/UwUSync-Server) unchanged — the

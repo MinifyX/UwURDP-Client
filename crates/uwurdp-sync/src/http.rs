@@ -26,10 +26,8 @@ use serde::de::DeserializeOwned;
 use std::time::Duration;
 use uuid::Uuid;
 use uwurdp_proto::api::{
-    self, Admitted, ChallengeRequest, ChallengeResponse, ChangePassword, CreateAccount,
-    DeviceSummary, EnrolDevice, EnrolmentToken, Health, LoginRequest, LoginResponse, PairMessage,
-    PairMessages, PairOpened, RevokeDevice, SsoFinish, SsoStart, SsoStarted, SsoTicket,
-    VaultParamsRequest, WireVault, WireVaultParams, PAIR_CLAIM_HEADER,
+    self, ChallengeRequest, ChallengeResponse, DeviceSummary, LoginRequest, LoginResponse,
+    RevokeDevice, WireVault,
 };
 use uwurdp_proto::{
     Envelope, PullResponse, PushRequest, PushResponse, SyncCursor, MAX_BATCH, MAX_BATCH_BYTES,
@@ -39,8 +37,6 @@ use uwurdp_proto::{
 /// How long a request may take. Generous, because the other end may be a NAS
 /// with a spinning disk on the other side of a VPN.
 const TIMEOUT: Duration = Duration::from_secs(30);
-/// Reading pairing messages holds the request open on purpose.
-const WAIT_TIMEOUT: Duration = Duration::from_secs(60);
 /// The most a page of records can weigh: a full batch in base64 inside JSON,
 /// with room to spare. A server that sends more is not sending records.
 const MAX_PAGE_BYTES: u64 = (MAX_BATCH_BYTES as u64) * 2 + (1 << 20);
@@ -106,7 +102,7 @@ impl Server {
     }
 
     /// The device this client signs as. Without it only the endpoints that
-    /// need no token work: health, creating an account, joining one.
+    /// need no token work.
     pub fn as_device(mut self, account: Uuid, device: Uuid, key: &[u8; 32]) -> Self {
         self.device = Some(Device {
             account,
@@ -116,95 +112,11 @@ impl Server {
         self
     }
 
-    /// A token handed out by creating an account or joining one, so the first
-    /// pass after pairing needs no separate sign-in.
-    pub fn with_token(self, token: String) -> Self {
-        *self.token.lock() = Some(token);
-        self
-    }
-
     fn url(&self, path: &str) -> String {
         format!("{}{path}", self.base)
     }
 
-    // ── The endpoints that need no token ────────────────────────────────────
-
-    pub fn health(&self) -> Result<Health, TransportError> {
-        self.send(|| self.client.get(self.url("/healthz")), false)
-    }
-
-    /// Create an account and enrol this device as its first.
-    pub fn create_account(&self, request: &CreateAccount) -> Result<Admitted, TransportError> {
-        let admitted: Admitted = self.send(
-            || self.client.post(self.url("/v1/accounts")).json(request),
-            false,
-        )?;
-        *self.token.lock() = Some(admitted.token.clone());
-        Ok(admitted)
-    }
-
-    /// What a joining device needs before it can prove it knows the master
-    /// password: the salt, the costs, and whether an account key is wanted.
-    /// The request carries an enrolment token or an SSO ticket.
-    pub fn vault_params(
-        &self,
-        request: &VaultParamsRequest,
-    ) -> Result<WireVaultParams, TransportError> {
-        self.send(
-            || self.client.post(self.url("/v1/vault/params")).json(request),
-            false,
-        )
-    }
-
-    /// Start signing in with UwUAuth: the server answers where to send the
-    /// browser. Refused when the server is not paired with UwUAuth.
-    pub fn sso_start(&self, request: &SsoStart) -> Result<SsoStarted, TransportError> {
-        self.send(
-            || {
-                self.client
-                    .post(self.url("/v1/sso/authorize"))
-                    .json(request)
-            },
-            false,
-        )
-    }
-
-    /// Turn what came back to the loopback address into a ticket.
-    pub fn sso_token(&self, request: &SsoFinish) -> Result<SsoTicket, TransportError> {
-        self.send(
-            || self.client.post(self.url("/v1/sso/token")).json(request),
-            false,
-        )
-    }
-
-    /// Join an account this device was invited into.
-    pub fn enrol(&self, request: &EnrolDevice) -> Result<Admitted, TransportError> {
-        let admitted: Admitted = self.send(
-            || {
-                self.client
-                    .post(self.url("/v1/devices/enrol"))
-                    .json(request)
-            },
-            false,
-        )?;
-        *self.token.lock() = Some(admitted.token.clone());
-        Ok(admitted)
-    }
-
     // ── The endpoints a device token opens ──────────────────────────────────
-
-    /// The vault header, wrapped key and all.
-    pub fn vault(&self) -> Result<WireVault, TransportError> {
-        self.send(|| self.client.get(self.url("/v1/vault")), true)
-    }
-
-    /// A new master password: the vault key wrapped again, no record touched.
-    pub fn change_password(&self, request: &ChangePassword) -> Result<(), TransportError> {
-        self.send_empty(
-            || self.client.put(self.url("/v1/vault/key")).json(request),
-            true,
-        )
-    }
 
     pub fn devices(&self) -> Result<Vec<DeviceSummary>, TransportError> {
         self.send(|| self.client.get(self.url("/v1/devices")), true)
@@ -227,90 +139,7 @@ impl Server {
         )
     }
 
-    /// A one-time token to hand to a device that is joining.
-    pub fn enrolment_token(&self) -> Result<EnrolmentToken, TransportError> {
-        self.send(|| self.client.post(self.url("/v1/devices/invite")), true)
-    }
-
     // ── Pairing ────────────────────────────────────────────────────────────
-
-    pub fn open_pairing(&self) -> Result<PairOpened, TransportError> {
-        self.send(|| self.client.post(self.url("/v1/pair")), true)
-    }
-
-    pub fn close_pairing(&self, id: &str) -> Result<(), TransportError> {
-        self.send_empty(
-            || self.client.delete(self.url(&format!("/v1/pair/{id}"))),
-            true,
-        )
-    }
-
-    /// Leave a handshake message for the other side.
-    ///
-    /// Side `a` is the device that opened the session and signs in as itself;
-    /// side `b` has no account yet and holds its side with `claim`, a secret
-    /// it made up for this session.
-    pub fn pair_send(
-        &self,
-        id: &str,
-        side: &str,
-        claim: Option<&str>,
-        message: &[u8],
-    ) -> Result<(), TransportError> {
-        let request = PairMessage {
-            side: side.to_string(),
-            message: encode(message),
-        };
-        self.send_empty(
-            || {
-                claimed(
-                    self.client
-                        .post(self.url(&format!("/v1/pair/{id}")))
-                        .json(&request),
-                    claim,
-                )
-            },
-            side == "a",
-        )
-    }
-
-    /// What the other side has said. With `wait`, the server holds the request
-    /// open until something arrives or it gives up — so a handshake costs a
-    /// handful of requests rather than hundreds.
-    pub fn pair_receive(
-        &self,
-        id: &str,
-        side: &str,
-        claim: Option<&str>,
-        after: usize,
-        wait: bool,
-    ) -> Result<Vec<Vec<u8>>, TransportError> {
-        let answer: PairMessages = self.send(
-            || {
-                claimed(
-                    self.client
-                        .get(self.url(&format!("/v1/pair/{id}")))
-                        .query(&[
-                            ("side", side.to_string()),
-                            ("after", after.to_string()),
-                            ("wait", wait.to_string()),
-                        ])
-                        .timeout(WAIT_TIMEOUT),
-                    claim,
-                )
-            },
-            side == "a",
-        )?;
-        answer
-            .messages
-            .iter()
-            .map(|message| {
-                decode(message).ok_or_else(|| {
-                    TransportError::Refused("a pairing message that is not base64".into())
-                })
-            })
-            .collect()
-    }
 
     // ── Signing in ─────────────────────────────────────────────────────────
 
@@ -438,14 +267,6 @@ fn read_limited(response: Response, limit: u64) -> Result<Vec<u8>, TransportErro
     Ok(body)
 }
 
-/// A request with the claim on side `b` of a pairing, when there is one.
-fn claimed(request: RequestBuilder, claim: Option<&str>) -> RequestBuilder {
-    match claim {
-        Some(claim) => request.header(PAIR_CLAIM_HEADER, claim),
-        None => request,
-    }
-}
-
 impl Transport for Server {
     fn pull(&self, since: SyncCursor, limit: usize) -> Result<PullResponse, TransportError> {
         let limit = limit.min(MAX_BATCH);
@@ -526,14 +347,6 @@ fn check(response: Response) -> Result<Response, TransportError> {
 }
 
 /// The base64 both halves use: URL-safe, no padding.
-pub fn encode_base64(bytes: impl AsRef<[u8]>) -> String {
-    encode(bytes.as_ref())
-}
-
-pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
-    decode(text)
-}
-
 fn encode(bytes: &[u8]) -> String {
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use base64::Engine;

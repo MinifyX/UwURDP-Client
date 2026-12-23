@@ -1301,7 +1301,7 @@ function AddDevice({ offer, onClose }: { offer: Offer; onClose: (joined: string 
         {copied ? t('Langen Code kopiert') : t('Langen Code zum Einfügen kopieren')}
       </Button>
       {!error && (
-        <p className="field-hint" role="status">
+        <p className="field-hint tabular-nums" role="status">
           {t('Warte auf das andere Gerät… noch {m}:{s}', { m: minutes, s: seconds })}
         </p>
       )}

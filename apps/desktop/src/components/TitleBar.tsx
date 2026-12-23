@@ -1,5 +1,6 @@
 import { Icon, ICONS, TitleBar as SuiteTitleBar, TitleBarAction, Wordmark } from '@uwusuite/design';
 import { useTauriWindow } from '@uwusuite/design/tauri';
+import symbol from '../../../../brand/uwurdp-taskbar-icon.svg';
 import type { MouseEvent } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import { desktop, withKeys } from '../lib/shortcuts';
@@ -35,7 +36,10 @@ function WindowTitleBar({ onSettings }: Props) {
         controls={controls}
         brand={
           <span data-uwu-reveal-origin>
-            <Wordmark product="RDP" shell="monitor" />
+            <Wordmark
+              product="RDP"
+              icon={<img src={symbol} alt="" className="h-[1.3em] w-auto" />}
+            />
           </span>
         }
         actions={

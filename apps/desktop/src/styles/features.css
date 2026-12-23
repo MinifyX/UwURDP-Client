@@ -4,7 +4,8 @@
  */
 
 .dialog-scene {
-  width: 180px;
+  width: auto;
+  height: 120px;
   justify-self: center;
   margin: -4px 0 -6px;
 }
@@ -66,7 +67,8 @@
 }
 
 .sync-scene {
-  width: 150px;
+  width: auto;
+  height: 104px;
   justify-self: center;
   margin: -6px 0 -8px;
 }

@@ -1,18 +1,16 @@
 /*
  * The installer, from @uwusuite/design: tokens, UwU Sans, the base layer, the
- * motion keyframes, Nyu's CSS (the edge, blinking, the scene loops) and the
+ * motion keyframes, Nyu's CSS and the
  * title bar. The setup is always light (main.tsx), on the app tile's gradient
  * with plum text, a translucent card and a striped pink bar (the package's
  * docs/window.md, "Installers"). Below is only what the installer adds: the
- * title bar over the gradient, the card, the sparkles and Nyu's hop, toss and
- * the stripes.
+ * title bar over the gradient, the card, the sparkles and the stripes.
  */
 @import 'tailwindcss';
 @import '@uwusuite/design/tailwind.css';
 
-/* The installer's own sources and the app's Nyu scenes it shows. */
+/* The installer's own sources. */
 @source '../src';
-@source '../../desktop/src/components/nyu';
 
 body {
   cursor: default;
@@ -100,18 +98,6 @@ body {
     radial-gradient(circle at 6% 72%, rgb(255 111 166 / 0.5) 0 2px, transparent 3px);
 }
 
-.setup-hop {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: setup-hop 1.1s cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
-}
-
-.setup-toss {
-  transform-box: fill-box;
-  opacity: 0;
-  animation: setup-toss 1.65s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
 .setup-bar {
   background: repeating-linear-gradient(
     -45deg,
@@ -120,42 +106,6 @@ body {
   );
   background-size: 34px 34px;
   animation: setup-stripes 900ms linear infinite;
-}
-
-@keyframes setup-hop {
-  0%,
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  15% {
-    transform: translateY(0) scale(1.06, 0.92);
-  }
-  45% {
-    transform: translateY(-9%) scale(0.97, 1.04);
-  }
-  75% {
-    transform: translateY(0) scale(1.03, 0.97);
-  }
-}
-
-@keyframes setup-toss {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) rotate(0);
-  }
-  10% {
-    opacity: 1;
-  }
-  50% {
-    transform: translate(62px, -58px) rotate(24deg);
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(128px, 36px) rotate(40deg) scale(0.8);
-  }
 }
 
 @keyframes setup-stripes {
@@ -167,8 +117,4 @@ body {
 /* Motion off (main.tsx follows the system): the package stops everything else. */
 :root[data-motion='reduced'] .setup-bar {
   animation: none !important;
-}
-
-:root[data-motion='reduced'] .setup-toss {
-  display: none;
 }

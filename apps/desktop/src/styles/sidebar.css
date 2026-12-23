@@ -118,6 +118,11 @@
   font-weight: 600;
 }
 
+/* The package draws the drop line on the row; the button's own tint would cover it. */
+.host-row[data-uwu-drop-edge] > .host {
+  box-shadow: inherit;
+}
+
 .host[aria-busy='true'] {
   opacity: 0.75;
 }
@@ -407,4 +412,10 @@
 
 html[data-uwu-dragging] * {
   cursor: grabbing !important;
+}
+
+/* The package's drop highlight loses to the pill's own background above. */
+.workspace-switch button[data-uwu-drop='over'] {
+  background: var(--uwu-accent-tint-strong);
+  color: var(--uwu-accent-ink);
 }

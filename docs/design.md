@@ -92,7 +92,8 @@ The package's painted Nyu (package `docs/nyu.md`), UwURDP's prop pose is
 `monitor`. The poses are private: `main.tsx` (and the installer's) calls
 `loadNyuPoses('/nyu/')`, and the release builds copy them into
 `apps/*/public/nyu/` with the package's `nyu-assets` action and the secret
-`NYU_TOKEN`. A build without them simply has no Nyu.
+`NYU_TOKEN`. A build without them simply has no Nyu, so does a local
+`pnpm release --build-windows` (it warns).
 
 | Scene        | When                                           |
 | ------------ | ---------------------------------------------- |

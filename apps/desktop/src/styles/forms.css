@@ -87,6 +87,11 @@
     box-shadow var(--uwu-duration-fast);
 }
 
+/* The package's PasswordInput puts its eye button inside; our unlayered padding above beats its pr-12. */
+.field .relative > input {
+  padding-right: 48px;
+}
+
 .select {
   width: auto;
 }

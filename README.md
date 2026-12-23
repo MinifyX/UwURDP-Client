@@ -202,7 +202,7 @@ not a downgrade.
 | `crates/uwurdp-vault`  | Key derivation, record encryption                                         |
 | `crates/uwurdp-sync`   | Sync client: clocks, outbox, merging, pairing                             |
 | `crates/uwurdp-proto`  | Shared types between client and server                                    |
-| `brand/`               | Nyu: the UwURDP icon, symbol, mono symbol                                 |
+| `brand/`               | The UwURDP app and taskbar icons (stickers from UwUSuite-Design)          |
 | `docs/`                | Vision, architecture, design, roadmap, install guide                      |
 | `release-notes/`       | What's new, per version                                                   |
 | `scripts/`             | Building the setup, releasing                                             |

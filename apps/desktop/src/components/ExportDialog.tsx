@@ -1,10 +1,9 @@
-import { Button, Toggle } from '@uwusuite/design';
+import { Button, NyuScene, Toggle } from '@uwusuite/design';
 import { useState } from 'react';
 import { asBackupFailure, exportHosts, type BackupSummary } from '../lib/backup';
 import { t, useLanguage } from '../lib/i18n';
 import { Modal } from './Modal';
 import { useCloseGuard } from './CloseGuard';
-import { NyuScene } from './nyu/scenes';
 import { VaultDialog } from './VaultDialog';
 
 /**

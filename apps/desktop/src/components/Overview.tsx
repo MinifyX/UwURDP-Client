@@ -1,8 +1,7 @@
-import { Button, Icon, IconButton, ICONS, StatusDot } from '@uwusuite/design';
+import { Button, Icon, IconButton, ICONS, NyuScene, StatusDot } from '@uwusuite/design';
 import { t, useLanguage } from '../lib/i18n';
 import type { HostRecord } from '../lib/session';
 import { hostLine, type Tab } from '../lib/tabs';
-import { NyuScene } from './nyu/scenes';
 
 export type OverviewEntry = {
   host: HostRecord;

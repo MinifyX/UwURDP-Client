@@ -87,6 +87,11 @@
     box-shadow var(--uwu-duration-fast);
 }
 
+/* The package's PasswordInput puts its eye button inside; our unlayered padding above beats its pr-12. */
+.field .relative > input {
+  padding-right: 48px;
+}
+
 .select {
   width: auto;
 }
@@ -114,23 +119,6 @@
 
 :is(.field input, .field textarea, .field select, .select):disabled {
   opacity: 0.55;
-}
-
-/* A password field with its eye inside, on the right. */
-.input-with-button {
-  position: relative;
-  display: block;
-}
-
-.field .input-with-button input {
-  padding-right: 44px;
-}
-
-.input-with-button > button {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  translate: 0 -50%;
 }
 
 /* A secret that is stored in the vault, shown instead of its field. */

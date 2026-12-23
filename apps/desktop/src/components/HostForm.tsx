@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton, ICONS, Segmented, Toggle } from '@uwusuite/design';
+import { Button, Icon, ICONS, PasswordInput, Segmented, Toggle } from '@uwusuite/design';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { N_, t } from '../lib/i18n';
 import {
@@ -94,22 +94,18 @@ function PasswordField({
   stored,
   value,
   forget,
-  show,
   error,
   hint,
   onValue,
   onForget,
-  onShow,
 }: {
   stored: boolean;
   value: string | null;
   forget: boolean;
-  show: boolean;
   error?: string;
   hint: string;
   onValue: (value: string | null) => void;
   onForget: (forget: boolean) => void;
-  onShow: () => void;
 }) {
   if (stored && !forget && value === null) {
     return (
@@ -141,23 +137,13 @@ function PasswordField({
   return (
     <label className="field">
       <span>{t('Passwort')}</span>
-      <span className="input-with-button">
-        <input
-          type={show ? 'text' : 'password'}
-          value={value ?? ''}
-          onChange={(event) => onValue(event.target.value)}
-          placeholder={t('leer lassen: beim Verbinden fragen')}
-          autoComplete="new-password"
-          aria-invalid={Boolean(error)}
-        />
-        <IconButton
-          type="button"
-          size="sm"
-          icon={show ? ICONS.hide : ICONS.show}
-          onClick={onShow}
-          label={show ? t('Passwort verbergen') : t('Passwort anzeigen')}
-        />
-      </span>
+      <PasswordInput
+        value={value ?? ''}
+        onChange={(event) => onValue(event.target.value)}
+        placeholder={t('leer lassen: beim Verbinden fragen')}
+        autoComplete="new-password"
+        aria-invalid={Boolean(error)}
+      />
       {error ? <em className="field-error">{t(error)}</em> : <em className="field-hint">{hint}</em>}
     </label>
   );
@@ -209,7 +195,6 @@ export function HostForm({ host, workspace, group, groups, onSaved, onDeleted, o
   /** The password field: `null` keeps what is stored. */
   const [password, setPassword] = useState<string | null>(host?.hasPassword ? null : '');
   const [forget, setForget] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [rdp, setRdp] = useState<RdpSettings>({ ...DEFAULT_RDP, ...(host?.rdp ?? {}) });
   const [comment, setComment] = useState(host?.comment ?? '');
   const [gatewayUser, setGatewayUser] = useState(host?.gatewayUsername ?? '');
@@ -218,7 +203,6 @@ export function HostForm({ host, workspace, group, groups, onSaved, onDeleted, o
     host?.hasGatewayPassword ? null : '',
   );
   const [gatewayForget, setGatewayForget] = useState(false);
-  const [showGatewayPassword, setShowGatewayPassword] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -494,7 +478,6 @@ export function HostForm({ host, workspace, group, groups, onSaved, onDeleted, o
                 stored={Boolean(host?.hasPassword && host.username)}
                 value={password}
                 forget={forget}
-                show={showPassword}
                 error={errors.password}
                 hint={t(
                   'Gespeichert wird es verschlüsselt im Tresor – UwURDP verbindet dann ohne zu fragen.',
@@ -504,7 +487,6 @@ export function HostForm({ host, workspace, group, groups, onSaved, onDeleted, o
                   clear('password');
                 }}
                 onForget={setForget}
-                onShow={() => setShowPassword((v) => !v)}
               />
             ) : (
               <p className="field-hint login-inherit">
@@ -748,11 +730,9 @@ export function HostForm({ host, workspace, group, groups, onSaved, onDeleted, o
                         stored={Boolean(host?.hasGatewayPassword)}
                         value={gatewayPassword}
                         forget={gatewayForget}
-                        show={showGatewayPassword}
                         hint={t('Verschlüsselt im Tresor, wie das Passwort des Hosts.')}
                         onValue={setGatewayPassword}
                         onForget={setGatewayForget}
-                        onShow={() => setShowGatewayPassword((v) => !v)}
                       />
                     )}
                   </>

@@ -5,7 +5,8 @@ package, [@uwusuite/design](https://github.com/MinifyX/UwUSuite-Design): its
 tokens, UwU Sans and the font picker, light, dark and high contrast, the
 motion rules, the icons (Lucide through `Icon` and `ICONS`), the components
 (Button, IconButton, Dialog, Switch, Segmented, SettingRow, StatusDot,
-TitleBar, Wordmark, …) and Nyu. The rules for all of that live there, in its
+TitleBar, Wordmark, Menu, PasswordInput, …), drag and drop
+(`startPointerDrag`) and the painted Nyu. The rules for all of that live there, in its
 `docs/` (color, typography, icons, components, window, motion, nyu, tone), and
 the way an app moves onto it in its
 [docs/migration.md](https://github.com/MinifyX/UwUSuite-Design/blob/main/docs/migration.md).
@@ -50,7 +51,9 @@ keeps out of its way.
   overview is a tab of its own.
 - **Host tree** (`HostList.tsx`): two workspaces, Privat and Business
   (renamable), groups that fold, hosts and groups moved by dragging, a
-  context menu (`ContextMenu.tsx`, built like the package's `Menu`).
+  context menu (the package's `Menu` opened at the pointer, `at={{ x, y }}`);
+  dragging through the package's `startPointerDrag`, so it also works on
+  Windows, where Tauri's file drop swallows HTML5 drag events.
 - **Disconnect is a state, not a modal.** The tab keeps the last picture,
   dimmed, with the reason and a reconnect button over it.
 - **Dialogs** are the package's `Dialog` (`components/Modal.tsx`): a click
@@ -76,31 +79,35 @@ keeps out of its way.
   the Dock and logging out go through the `uwu-macos` quit guard, which still
   asks while sessions are open. Tooltips write shortcuts the platform's way
   (`lib/shortcuts.ts`, `withShortcut()`).
-- **App icons** come from `brand/` through the package's tool:
+- **App icons** are the sticker icons (v2) from UwUSuite-Design
+  (`brand/app-icons-v2/icons/uwurdp-*.svg`), copied into `brand/` and turned
+  into the platform files with the package's tool:
   `pnpm --filter @uwurdp/desktop icons` (`uwu-icons`), which also sets the
-  Dock icon into Apple's grid.
+  Dock icon into Apple's grid. The title bar's wordmark shows the taskbar
+  sticker.
 
-## Nyu, the monitor cat
+## Nyu
 
-Nyu's hull is a **monitor on a stand** here: ears above the bezel, the screen
-is her face. The ears, the face, the sticker edge and the palette are the
-package's (`NyuEars`, `NyuFace`, `Sticker`, `NYU`); the monitor shell is
-`components/nyu/Nyu.tsx`, and the package's catalogue draws the same cat
-(`shell="monitor"`). The installer (`apps/setup`) uses the same cat.
+The package's painted Nyu (package `docs/nyu.md`), UwURDP's prop pose is
+`monitor`. The poses are private: `main.tsx` (and the installer's) calls
+`loadNyuPoses('/nyu/')`, and the release builds copy them into
+`apps/*/public/nyu/` with the package's `nyu-assets` action and the secret
+`NYU_TOKEN`. A build without them simply has no Nyu, so does a local
+`pnpm release --build-windows` (it warns).
 
-**Scenes** (`NyuScene`, 320 × 220, the app's own):
+| Scene        | When                                           |
+| ------------ | ---------------------------------------------- |
+| `pick`       | No tab open — pick a host                      |
+| `connecting` | A tab waiting for its connection (floats)      |
+| `sleepy`     | The overview with nothing open                 |
+| `done`       | Import, export or the move to UwULock finished |
+| `vault`      | Creating or unlocking the vault                |
+| `welcome`    | Settings → Sync before a server is connected   |
+| `keys`       | The recovery kit                               |
+| `goodbye`    | Closing with sessions still open               |
+| `about`      | Settings → Über UwURDP                         |
 
-| Scene      | When                                                |
-| ---------- | --------------------------------------------------- |
-| Pick       | No tab open — pick a host                           |
-| Connecting | A tab waiting for its connection                    |
-| Load error | A connection that failed before the desktop came up |
-| Sleepy     | The overview with nothing open                      |
-| Done       | Import or export finished                           |
-| Vault      | Creating or unlocking the vault — Nyu on the safe   |
-| Welcome    | Settings → Sync before a server is connected        |
-| Keys       | The recovery kit                                    |
-| Goodbye    | Closing with sessions still open                    |
+A connection that failed shows no Nyu: real errors are text only.
 
 ## Tone of voice
 

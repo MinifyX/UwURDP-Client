@@ -1,4 +1,4 @@
-import { Button, IconButton, ICONS, Toggle } from '@uwusuite/design';
+import { Button, PasswordInput, Toggle } from '@uwusuite/design';
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import type { HostRecord, ObservedCertificate, TypedLogin } from '../lib/session';
@@ -62,7 +62,6 @@ export function LoginPrompt({
   const [domain, setDomain] = useState(initialDomain);
   const [password, setPassword] = useState('');
   const [save, setSave] = useState(true);
-  const [show, setShow] = useState(false);
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
@@ -120,23 +119,13 @@ export function LoginPrompt({
         </div>
         <label className="field">
           <span>{t('Passwort')}</span>
-          <span className="input-with-button">
-            <input
-              type={show ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="off"
-              aria-invalid={retry}
-              data-autofocus={initialUser ? true : undefined}
-            />
-            <IconButton
-              type="button"
-              size="sm"
-              icon={show ? ICONS.hide : ICONS.show}
-              onClick={() => setShow((v) => !v)}
-              label={show ? t('Passwort verbergen') : t('Passwort anzeigen')}
-            />
-          </span>
+          <PasswordInput
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="off"
+            aria-invalid={retry}
+            data-autofocus={initialUser ? true : undefined}
+          />
           {retry && (
             <em className="field-error">
               {gateway

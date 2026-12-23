@@ -1,4 +1,4 @@
-import { Button, Icon, ICONS, Segmented, Toggle } from '@uwusuite/design';
+import { Button, Icon, ICONS, NyuScene, Segmented, Toggle } from '@uwusuite/design';
 import { listen } from '@tauri-apps/api/event';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
@@ -30,7 +30,6 @@ import {
 } from '../lib/sync';
 import { LockOverview, LockSignInForm, MoveDone } from './LockSync';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 import {
   ago,
   APP_SYNC_OFF,
@@ -1275,7 +1274,7 @@ function AddDevice({ offer, onClose }: { offer: Offer; onClose: (joined: string 
         </>
       }
     >
-      <NyuScene name="connecting" className="dialog-scene" />
+      <NyuScene name="connecting" motion="bob" className="dialog-scene" />
       <p className="dialog-lead">
         {t('Auf dem neuen Gerät: Einstellungen → Sync → Mit einem Gerät koppeln.')}
       </p>
@@ -1302,7 +1301,7 @@ function AddDevice({ offer, onClose }: { offer: Offer; onClose: (joined: string 
         {copied ? t('Langen Code kopiert') : t('Langen Code zum Einfügen kopieren')}
       </Button>
       {!error && (
-        <p className="field-hint" role="status">
+        <p className="field-hint tabular-nums" role="status">
           {t('Warte auf das andere Gerät… noch {m}:{s}', { m: minutes, s: seconds })}
         </p>
       )}

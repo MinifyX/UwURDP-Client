@@ -1,4 +1,12 @@
-import { Button, ICONS, NavIndicator, Segmented, SettingRow, Switch } from '@uwusuite/design';
+import {
+  Button,
+  ICONS,
+  NavIndicator,
+  NyuScene,
+  Segmented,
+  SettingRow,
+  Switch,
+} from '@uwusuite/design';
 import { useEffect, useState, type ReactNode } from 'react';
 import pkg from '../../package.json';
 import { N_, t, useLanguage } from '../lib/i18n';
@@ -26,7 +34,6 @@ import { ExportDialog } from './ExportDialog';
 import { FontPicker } from './FontPicker';
 import { SyncSettings } from './SyncSettings';
 import { Modal } from './Modal';
-import { Nyu } from './nyu/Nyu';
 import { VaultDialog } from './VaultDialog';
 
 export type SettingsSection =
@@ -629,7 +636,7 @@ function About() {
   const open = (page: ProjectPage) => void openProjectPage(page).catch(() => undefined);
   return (
     <div className="about">
-      <Nyu size={88} mood="happy" title="Nyu" />
+      <NyuScene name="about" size={88} />
       <p className="about-name">
         <span>UwU</span>RDP
       </p>

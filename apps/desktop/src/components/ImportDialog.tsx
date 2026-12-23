@@ -1,4 +1,4 @@
-import { Button, Icon, ICONS, Toggle } from '@uwusuite/design';
+import { Button, Icon, ICONS, NyuScene, Toggle } from '@uwusuite/design';
 import { buildInfo } from '../lib/build';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
@@ -23,7 +23,6 @@ import {
 } from '../lib/session';
 import { useCloseGuard } from './CloseGuard';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 import { VaultDialog } from './VaultDialog';
 
 type Props = {

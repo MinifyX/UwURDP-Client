@@ -59,3 +59,6 @@ apps/desktop/e2e/shots/
 *.rdp
 !crates/uwurdp-import/tests/fixtures/*.rdg
 !crates/uwurdp-import/tests/fixtures/*.rdp
+
+# Nyu poses, copied in by the release build only (private)
+apps/*/public/nyu/

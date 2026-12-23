@@ -21,6 +21,7 @@ import {
   WelcomeScene,
   WorkingScene,
 } from './scenes';
+import symbol from '../../../brand/uwurdp-taskbar-icon.svg';
 import { pling } from './sound';
 import { fill, texts as t } from './texts';
 
@@ -114,7 +115,13 @@ function Bar({ busy, muted, onToggleSound, controls }: BarProps & { controls: Wi
           platform="windows"
           controls={controls}
           maximizable={false}
-          brand={<Wordmark product="RDP" shell="monitor" className="text-body" />}
+          brand={
+            <Wordmark
+              product="RDP"
+              icon={<img src={symbol} alt="" className="h-[1.3em] w-auto" />}
+              className="text-body"
+            />
+          }
           actions={
             <TitleBarAction label={muted ? t.soundOn : t.soundOff} onClick={onToggleSound}>
               <Icon icon={muted ? ICONS.soundOff : ICONS.sound} size="sm" />
@@ -161,7 +168,7 @@ function Stage({
     <div className="animate-slide-up flex w-full flex-col items-center">
       <div
         className={clsx(
-          'pt-1 transition-[width] duration-300',
+          'pt-1 transition-[width] duration-300 [container-type:inline-size]',
           compact ? 'w-[168px]' : 'w-[272px]',
         )}
       >

@@ -7,18 +7,11 @@
 // DevTools port open on 127.0.0.1, and runs phase A: an RDCMan file is
 // imported, a host connects through the certificate and login questions, the
 // desktop draws and answers the mouse and keyboard, the overview shows it, and
-// everything goes into an export. Then it connects two app instances to a
-// real UwUSync server for phase E (sync), and stops everything again.
-//
-//   node apps/desktop/e2e/run.mjs --only=a   just phase A
-//   node apps/desktop/e2e/run.mjs --only=e   just phase E
+// everything goes into an export, and stops everything again.
 //
 // With UWURDP_E2E_H264=1, phase A also turns H.264 on, which downloads
 // Cisco's OpenH264 (about 450 KB) from ciscobinary.openh264.org, checks that
 // a session then arrives as H.264, and turns it off again.
-//
-// Phase E needs the server built next to this repository:
-// ../UwUSync-Server/target/debug/uwusync-server.exe (or UWURDP_SERVER_EXE).
 //
 // Windows only: it drives WebView2 over the Chrome DevTools Protocol.
 
@@ -33,11 +26,6 @@ const repo = join(desktop, '..', '..');
 const runDir = join(here, '.run');
 const rdpdExe = join(repo, 'target', 'debug', 'examples', 'dev_rdpd.exe');
 const workDir = join(runDir, 'work');
-const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
-// The server's checkout, next to this one.
-const serverExe =
-  process.env.UWURDP_SERVER_EXE ??
-  join(repo, '..', 'UwUSync-Server', 'target', 'debug', 'uwusync-server.exe');
 const appExe = join(repo, 'target', 'debug', 'uwurdp-desktop.exe');
 
 rmSync(runDir, { recursive: true, force: true });
@@ -191,69 +179,7 @@ function rdcmanFile(path) {
   );
 }
 
-/**
- * Phase E: a UwUSync server on this machine with its own certificate, and two
- * app instances — one through `pnpm tauri dev`, one straight from the debug
- * binary that build left behind, on its own DevTools port and its own
- * database, against the same dev server page.
- */
-async function phaseE() {
-  if (!existsSync(serverExe)) {
-    console.log(`\nphase E skipped: no ${serverExe} (build UwUSync-Server first)`);
-    return false;
-  }
-  const data = join(runDir, 'server');
-  mkdirSync(data, { recursive: true });
-  const serverEnv = {
-    ...process.env,
-    UWUSYNC_DATA: data,
-    UWUSYNC_LISTEN: '127.0.0.1:18443',
-    UWUSYNC_PUBLIC: 'https://127.0.0.1:18443',
-    UWUSYNC_UPDATE_CHECK: 'off',
-  };
-  const invite = execSync(`"${serverExe}" invite`, { env: serverEnv, encoding: 'utf8' });
-  const setupCode = invite.match(/uwu1_[A-Za-z0-9_-]+/)?.[0];
-  if (!setupCode) throw new Error(`the server printed no setup code:\n${invite}`);
-  const server = start('uwusync-server', serverExe, [], { env: serverEnv });
-  await until(async () => {
-    try {
-      // Its own certificate: nothing here trusts it, which is the point.
-      return readFileSync(server.log, 'utf8').includes('server ready');
-    } catch {
-      return false;
-    }
-  }, 'the UwUSync server');
-
-  const rdg = join(runDir, 'homelab-e.rdg');
-  rdcmanFile(rdg);
-  const first = startApp('app-e1', join(runDir, 'e1.db'), { UWURDP_E2E_OPEN_FILE: rdg });
-  await waitForApp();
-  const second = start('app-e2', appExe, [], {
-    cwd: desktop,
-    env: {
-      ...process.env,
-      UWURDP_DB: join(runDir, 'e2.db'),
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-        '--remote-debugging-port=9224 --remote-debugging-address=127.0.0.1',
-      WEBVIEW2_USER_DATA_FOLDER: join(runDir, 'webview-app-e2'),
-    },
-  });
-  await waitForApp(9224);
-  const passed = await phase('phase-e.mjs', [setupCode, '9223', '9224']);
-  stop(second.child);
-  stop(first.child);
-  stop(server.child);
-  return passed;
-}
-
 try {
-  if (only === 'e') {
-    const ok = await phaseE();
-    console.log(ok ? '\nEND TO END OK' : '\nEND TO END FAILED');
-    for (const child of children) stop(child);
-    spawnSync('taskkill', ['/IM', 'uwurdp-desktop.exe', '/T', '/F']);
-    process.exit(ok ? 0 : 1);
-  }
   // Always: cargo only rebuilds what changed, and a stale server tests nothing.
   execSync('cargo build -p uwurdp-core --example dev_rdpd', { cwd: repo, stdio: 'inherit' });
 
@@ -274,8 +200,7 @@ try {
   stop(rdpd.child);
   await sleep(1_000);
 
-  const passedE = only === 'a' || (passedA && (await phaseE()));
-  const ok = passedA && passedE;
+  const ok = passedA;
   console.log(ok ? '\nEND TO END OK' : '\nEND TO END FAILED');
   for (const child of children) stop(child);
   spawnSync('taskkill', ['/IM', 'uwurdp-desktop.exe', '/T', '/F']);

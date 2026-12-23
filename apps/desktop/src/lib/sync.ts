@@ -1,12 +1,9 @@
 /**
- * Settings → Sync, the page's side: connecting a UwUSync server, pairing
- * devices, the device list — or signing in to UwULock instead, and the move
- * from one to the other.
+ * Settings → Sync, the page's side: signing in to UwULock, and for a device
+ * still on UwUSync (discontinued) the move from there.
  *
  * Every secret the page types — the master password, the codes — goes
- * straight into one command and is not kept. What comes back holds no secret
- * except the recovery code: right after the account was made, and when asked
- * for again with the master password.
+ * straight into one command and is not kept.
  */
 
 import { invoke } from '@tauri-apps/api/core';
@@ -39,8 +36,6 @@ export type SyncStatus = {
   pending: number;
   running: boolean;
   vault: VaultStatus;
-  deviceName: string;
-  offering: boolean;
   withheld: Withheld;
   backend: Backend;
   lock: LockStatus;
@@ -100,11 +95,8 @@ export type AcceptSpace = { id: string | null };
 export type SyncFailure =
   | { kind: 'vault-locked' }
   | { kind: 'password-wrong' }
-  | { kind: 'bad-code' }
   | { kind: 'unreachable'; message: string }
   | { kind: 'refused'; message: string }
-  | { kind: 'pairing-failed'; message: string }
-  | { kind: 'sso-failed'; message: string }
   | { kind: 'sign-in' }
   | { kind: 'switched-off' }
   | { kind: 'login-refused'; message: string }
@@ -122,73 +114,10 @@ export function asSyncFailure(error: unknown): SyncFailure {
   return { kind: 'error', message: String(error) };
 }
 
-export type Connected = {
-  recoveryCode: string;
-  serverUrl: string;
-  tlsFingerprint: string | null;
-};
-
-export type Offer = {
-  spoken: string;
-  pasteable: string;
-  serverUrl: string;
-  tlsFingerprint: string | null;
-  expiresMs: number;
-};
-
-export type Device = {
-  id: string;
-  name: string;
-  createdMs: number;
-  lastSeenMs: number | null;
-  revokedMs: number | null;
-  current: boolean;
-};
-
 export const syncStatus = () => invoke<SyncStatus>('sync_status');
 
-export const syncConnect = (code: string, password: string, name: string) =>
-  invoke<Connected>('sync_connect', { code, password, name });
-
-export const syncJoin = (
-  code: string,
-  password: string,
-  name: string,
-  serverUrl: string | null,
-  fingerprint: string | null,
-) => invoke<void>('sync_join', { code, password, name, serverUrl, fingerprint });
-
-/** Who signed in with UwUAuth, and whether they already have an account on the server. */
-export type SsoSignedIn = {
-  hasAccount: boolean;
-  needsAccountKey: boolean;
-  displayName: string | null;
-  userName: string | null;
-  serverUrl: string;
-};
-
-/** Sign in with UwUAuth in the browser: a setup code or the server's address. */
-export const syncSsoSignIn = (server: string) =>
-  invoke<SsoSignedIn>('sync_sso_sign_in', { server });
-export const syncSsoCancel = () => invoke<void>('sync_sso_cancel');
-/** After signing in: a new account, with this device as its first. */
-export const syncSsoCreate = (password: string, name: string) =>
-  invoke<Connected>('sync_sso_create', { password, name });
-/** After signing in: join the account, with its master password and recovery code. */
-export const syncSsoJoin = (password: string, recoveryCode: string | null, name: string) =>
-  invoke<void>('sync_sso_join', { password, recoveryCode, name });
-
-export const syncOffer = (password: string) => invoke<Offer>('sync_offer', { password });
-export const syncWaitForDevice = () => invoke<{ name: string }>('sync_wait_for_device');
-export const syncCancelOffer = () => invoke<void>('sync_cancel_offer');
-export const syncDevices = () => invoke<Device[]>('sync_devices');
-export const syncRevoke = (deviceId: string, password: string) =>
-  invoke<void>('sync_revoke', { deviceId, password });
 export const syncNow = () => invoke<void>('sync_now');
 export const syncDisconnect = (password: string) => invoke<void>('sync_disconnect', { password });
-/** The recovery kit again, on a paired device that kept the account key. */
-export const syncRecoveryCode = (password: string) =>
-  invoke<Connected>('sync_recovery_code', { password });
 
 /**
  * Sign in to UwULock and sync through it. `twoFactor` once the server asked
@@ -226,7 +155,3 @@ export const lockLeaveUwusync = (revoke: boolean) => invoke<void>('lock_leave_uw
 export const lockForgetMove = () => invoke<void>('lock_forget_move');
 export const lockSignOut = (password: string) => invoke<void>('lock_sign_out', { password });
 
-/** A pasted setup code, from `uwusync-server invite`. */
-export const isSetupCode = (text: string) => text.trim().startsWith('uwu1_');
-/** A pasted pairing code, from "add a device" on another device. */
-export const isPasteablePairing = (text: string) => text.trim().startsWith('uwu2_');

@@ -4,8 +4,8 @@ import { locale, t, useLanguage } from '../lib/i18n';
 import { asSyncFailure, lockAppSyncOff, type SyncFailure, type SyncStatus } from '../lib/sync';
 import { Modal } from './Modal';
 
-// What both ways of syncing show: UwUSync's pages in SyncSettings, UwULock's
-// in LockSync.
+// What the sync pages share: SyncSettings (sign-in, the UwUSync notice) and
+// LockSync.
 
 /** A failure in words the person can act on. */
 export function failureText(failure: SyncFailure): string {
@@ -14,18 +14,10 @@ export function failureText(failure: SyncFailure): string {
       return t('Der Tresor ist gesperrt.');
     case 'password-wrong':
       return t('Das Master-Passwort war falsch.');
-    case 'bad-code':
-      return t('Das ist kein gültiger Code. Kopiere ihn am besten vollständig.');
     case 'unreachable':
       return t('Der Server ist nicht erreichbar: {reason}', { reason: failure.message });
     case 'refused':
       return t('Der Server hat abgelehnt: {reason}', { reason: failure.message });
-    case 'pairing-failed':
-      return t('Die Kopplung hat nicht geklappt: {reason}', { reason: failure.message });
-    case 'sso-failed':
-      return t('Die Anmeldung mit UwUAuth hat nicht geklappt: {reason}', {
-        reason: failure.message,
-      });
     case 'sign-in':
       return t('Die Anmeldung bei UwULock ist abgelaufen. Melde dich neu an.');
     case 'switched-off':

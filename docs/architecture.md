@@ -510,6 +510,13 @@ KWallet); without a Secret Service, in a file only the user can read.
 
 ## Sync and the shared server
 
+> **UwUSync is discontinued** (December 2026). New devices sync through UwULock
+> only (below); creating UwUSync accounts, pairing and the device list are gone.
+> A device still paired with UwUSync keeps syncing there, gets a notice in
+> Settings → Sync, and moves with the one-click move, which is why the UwUSync
+> transport (`http`, `pin`, `flow::reconnect`) is still in `uwurdp-sync`. What
+> follows describes how UwUSync worked.
+
 UwURDP has no server of its own. It speaks the wire protocol of
 [UwUSync-Server](https://github.com/MinifyX/UwUSync-Server) unchanged — the
 server only sees ids, sequence numbers and sealed blobs, so it never needed to

@@ -143,8 +143,6 @@ pub fn run() {
             if let Some(folder) = path.parent() {
                 sandbox_access::configure(folder);
             }
-            #[cfg(all(target_os = "macos", feature = "mas"))]
-            sync::warm_device_name();
             // A vault this device keeps the key for opens right away, so the
             // master password is a once-per-device thing.
             if let Err(error) = store.unlock_remembered_vault(device::unprotect) {
@@ -222,20 +220,8 @@ pub fn run() {
             backup::read_export_file,
             backup::import_export_file,
             sync::sync_status,
-            sync::sync_connect,
-            sync::sync_join,
-            sync::sync_sso_sign_in,
-            sync::sync_sso_cancel,
-            sync::sync_sso_create,
-            sync::sync_sso_join,
-            sync::sync_offer,
-            sync::sync_wait_for_device,
-            sync::sync_cancel_offer,
-            sync::sync_devices,
-            sync::sync_revoke,
             sync::sync_now,
             sync::sync_disconnect,
-            sync::sync_recovery_code,
             lock::lock_sign_in,
             lock::lock_send_email_code,
             lock::lock_move,

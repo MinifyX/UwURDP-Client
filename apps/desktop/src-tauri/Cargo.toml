@@ -93,8 +93,7 @@ rand.workspace = true
 tempfile = { version = "3", optional = true }
 
 # The Mac App Store build keeps security-scoped bookmarks for the folders a
-# server may see (`sandbox_access.rs`) and asks AppKit for the Mac's name
-# instead of running `scutil` (`sync.rs`). The same objc2 crates Tauri itself
+# server may see (`sandbox_access.rs`). The same objc2 crates Tauri itself
 # compiles on a Mac, so they add no new code, only more of their API.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6", optional = true }
@@ -103,7 +102,6 @@ objc2-foundation = { version = "0.3", optional = true, default-features = false,
   "NSArray",
   "NSData",
   "NSError",
-  "NSHost",
   "NSString",
   "NSURL",
 ] }

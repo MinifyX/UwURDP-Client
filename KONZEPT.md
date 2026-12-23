@@ -154,6 +154,12 @@ letzte Verbindung, App-Einstellungen.
 
 ## 6. Sync
 
+> **Stand Dezember 2026:** UwUSync ist eingestellt. Sync läuft nur noch über
+> UwULock (Suite-Tresor, siehe `docs/architecture.md#through-uwulock`). Geräte,
+> die noch mit UwUSync gekoppelt sind, sehen unter Einstellungen → Sync einen
+> Hinweis und ziehen per Knopf um. Der Rest dieses Abschnitts beschreibt das
+> ursprüngliche Konzept.
+
 Kein eigener Server. UwURDP spricht das Protokoll des
 [UwUSync-Servers](https://github.com/MinifyX/UwUSync-Server) unverändert — der
 Server sieht nur IDs, Sequenznummern und versiegelte Blobs und muss deshalb

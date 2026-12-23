@@ -7,7 +7,7 @@
 
   - app-sandbox: required for the store.
   - network.client: RDP and RD Gateway connections to the user's own hosts,
-    and sync with the user's UwUSync or UwULock server.
+    and sync with the user's UwULock server.
   - network.server: the loopback WebSocket on 127.0.0.1 that carries a
     desktop's frames and input between the app and its own window
     (src-tauri/src/frames.rs). It accepts the page's connection only, with a
